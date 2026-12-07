@@ -57,10 +57,10 @@ public class Jogos : Tela
                 var rec = j["recomendacao"];
                 // à vista só o que mais segura; o resto (todos os limites, o 1% mais lento, o que eu faria) em "detalhes"
                 var txt = new List<string>();
-                if (segura.Count > 1) txt.Add("Segura: " + string.Join("; ", segura) + ".");
+                if (segura.Count > 1) txt.Add("Gargalos: " + string.Join("; ", segura) + ".");
                 if (fps != "") txt.Add(fps + ".");
                 if (rec != null) txt.Add($"Sugestão: {rec.S("faria")}.");
-                string principal = segura.Count > 0 ? "Segura: " + segura[0] + "." : "Nada ficou no limite.";
+                string principal = segura.Count > 0 ? "Gargalo: " + segura[0] + "." : "Nada ficou no limite.";
                 var vals = ev.Select(x => x.D("fps_1low") ?? 0).ToArray();
                 var bloco = new StackPanel { Spacing = 4, Children = { T($"{j.S("jogo")} · {Num(j.D("horas"), 1)} h em {Num(j.D("sessoes"))} sessões", null, Tema.Osso, 15).Com(t => t.FontWeight = FontWeight.SemiBold),
                                                                        T(principal, "rotulo", tamanho: 13.5, quebra: true) } };

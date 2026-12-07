@@ -207,7 +207,7 @@ public static class DadosDeExemplo
                            {"id": "saude:kp41", "titulo": "O PC desligou sem avisar", "porque": "3 ocorrências em 30 dias (última vez em 09/11 22:14). Confira temperatura, a fonte e o cabo de energia.", "comando": "medir", "confianca": "alta", "tipo": "leitura",
                             "certeza": "aconteceu", "causa": "a investigar", "evidencia": "3 ocorrências em 30 dias (última vez em 09/11 22:14)", "faz": "Confira temperatura, a fonte e o cabo de energia. Se for notebook, veja o carregador e a bateria.",
                             "explica": "O Windows foi desligado sem passar pelo desligamento normal: queda de energia, fonte, superaquecimento ou travamento seguido de reset no botão."}],
-             "linha_do_tempo": [{"id": "jogos", "titulo": "Itens de jogo", "quando": "2026-11-02T20:10", "previsto": "1% mais lento melhor", "veredito": "como previsto", "cor": "verde", "antes": 61, "depois": 74, "un": "FPS", "respondido": "sim"},
+             "linha_do_tempo": [{"id": "jogos", "titulo": "Itens de jogo", "quando": "2026-11-02T20:10", "previsto": "1% low melhor", "veredito": "como previsto", "cor": "verde", "antes": 61, "depois": 74, "un": "FPS", "respondido": "sim"},
                                 {"id": "servicos", "titulo": "Serviços que este PC não usa", "quando": "2026-10-28T19:00", "previsto": "menos RAM em uso", "veredito": "sem diferença", "cor": "cinza", "antes": 6.6, "depois": 6.5, "un": "GB"}]}
             """),
         "sessoes" => Sessoes(),
@@ -217,7 +217,7 @@ public static class DadosDeExemplo
                         {"id": "historico", "titulo": "O que foi aplicado", "explica": "cada pacote aplicado ou desfeito, com quando e quais itens"},
                         {"id": "eficiencia", "titulo": "O que cada otimização rendeu", "explica": "o que cada item mudou medido antes e depois, e as suas respostas"},
                         {"id": "saude", "titulo": "Saúde do PC", "explica": "nota e achados do raio-x, drivers que travam e o quanto o Katharos pesa"},
-                        {"id": "jogos", "titulo": "Jogos", "explica": "sessões de jogo com FPS médio, 1% mais lento e o que limitou"}],
+                        {"id": "jogos", "titulo": "Jogos", "explica": "sessões de jogo com FPS médio, 1% low e o gargalo"}],
              "feedback_tipos": ["problema", "ideia", "elogio", "outro"],
              "envios": [{"codigo": "KTH-3MZ8QA", "tipo": "ambos", "quando": "2026-11-09T20:14:00", "versao": "4.0.2"}]}
             """),
@@ -285,7 +285,7 @@ public static class DadosDeExemplo
     {
         var d = JsonNode.Parse("""
             {"resumo": {"sessoes": 14, "horas": 21.5, "principal": "gpu", "temp_cpu_max": 84},
-             "comparacoes": [{"jogo": "eldenring", "rotulo": "1% mais lento", "antes": 61, "depois": 74, "veredito": "melhor", "nome_pacote": "jogos", "quando": "2026-11-02T20:10"},
+             "comparacoes": [{"jogo": "eldenring", "rotulo": "1% low", "antes": 61, "depois": 74, "veredito": "melhor", "nome_pacote": "jogos", "quando": "2026-11-02T20:10"},
                              {"jogo": "eldenring", "rotulo": "FPS médio", "antes": 116, "depois": 118, "veredito": "sem diferença", "nome_pacote": "jogos", "quando": "2026-11-02T20:10"}],
              "sessoes": [{"jogo": "cs2", "inicio": "2026-11-08T22:05:00", "min": 64, "principal": "cpu", "fps_med": 287, "fps_1low": 142, "temp_cpu_max": 81},
                          {"jogo": "eldenring", "inicio": "2026-11-09T20:31:00", "min": 112, "principal": "gpu", "fps_med": 117, "fps_1low": 73, "temp_cpu_max": 76},
@@ -297,7 +297,7 @@ public static class DadosDeExemplo
         d["por_jogo"] = new JsonArray(
             new JsonObject { ["jogo"] = "eldenring", ["sessoes"] = 8, ["horas"] = 14.2, ["segura"] = new JsonArray(new JsonObject { ["nome"] = "placa de vídeo no limite", ["pct"] = 64 }, new JsonObject { ["nome"] = "CPU abaixo da velocidade", ["pct"] = 18 }),
                              ["evolucao"] = ev, ["recomendacao"] = new JsonObject { ["titulo"] = "O que segura os seus jogos", ["nome"] = "economia de energia", ["faria"] = "plano de energia de desempenho na tomada" } },
-            new JsonObject { ["jogo"] = "cs2", ["sessoes"] = 6, ["horas"] = 7.3, ["segura"] = new JsonArray(new JsonObject { ["nome"] = "CPU segurando o jogo", ["pct"] = 41 }), ["evolucao"] = new JsonArray() });
+            new JsonObject { ["jogo"] = "cs2", ["sessoes"] = 6, ["horas"] = 7.3, ["segura"] = new JsonArray(new JsonObject { ["nome"] = "processador no limite", ["pct"] = 41 }), ["evolucao"] = new JsonArray() });
         return d;
     }
 

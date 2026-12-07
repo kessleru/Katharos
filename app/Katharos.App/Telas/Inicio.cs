@@ -254,7 +254,7 @@ public class Inicio : Tela
         static string Limite(string x) => x switch { "gpu" => "placa de vídeo no limite", "cpu" => "processador no limite", "ram" => "memória cheia", "disco" => "disco", "" => "sem limite claro", _ => x };
         foreach (var x in ses)
         {
-            string fps = x.D("fps_med") is double f ? $"{Num(f)} FPS médio" + (x.D("fps_1low") is double l ? $", {Num(l)} no 1% mais lento" : "") : "sem FPS medido";
+            string fps = x.D("fps_med") is double f ? $"{Num(f)} FPS médio" + (x.D("fps_1low") is double l ? $", {Num(l)} no 1% low" : "") : "sem FPS medido";
             p.Children.Add(Linha($"{x.S("jogo")} · {Quando(x.S("inicio"))}", $"{Num(x.D("min"))} min · {fps} · o que limitou: {Limite(x.S("principal"))}"));
         }
         p.Children.Add(new Border { Padding = new Avalonia.Thickness(32, 12, 32, 16), BorderBrush = Tema.Linha, BorderThickness = new Avalonia.Thickness(0, 1, 0, 0),
