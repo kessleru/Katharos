@@ -4680,3 +4680,75 @@ class TestAntesDepoisDoRelatorio(unittest.TestCase):
                                 'antes': {'cpu': 12}, 'depois': {'cpu': 42}})
         self.assertFalse(gravado['antes_depois']['comparavel'])
         self.assertEqual(gravado['antes_depois']['linhas'], [])
+
+
+class TestConferenciaEmPython(unittest.TestCase):
+    """5.1.0: registro e serviços conferidos sem PowerShell, com as mesmas regras do Set-Valor e do Set-Servico."""
+
+    def _itens(self):
+        ctx = k.Ctx(k._defaults(k.monta_parser().parse_args([])), k.Terminal(True, True, consulta_fundo=False))
+        ctx.perfil = json.loads(json.dumps(k.PC_MODELO))
+        for nome, pac in k.PACOTES.items():
+            if nome in k.PACOTES_RECORRENTES:
+                continue
+            for it in [x for x in (pac.itens(ctx) or []) if x]:
+                if it.definitivo:
+                    yield nome, it
+
+    def test_le_de_volta_o_que_r_e_svc_escrevem(self):
+        self.assertEqual(k._passos_python(k.R('HKCU:\\Software\\X', "it's", 'a’b', 'String')), [('reg', 'HKCU:\\Software\\X', "it's", 'a’b', 'String')])
+        self.assertEqual(k._passos_python(k.R('HKLM:\\S', 'N', 4294967295)), [('reg', 'HKLM:\\S', 'N', 4294967295, 'DWord')])
+        self.assertEqual(k._passos_python(k.R('HKCU:\\S', 'B', bytes([0x90, 0x12]), 'Binary')), [('reg', 'HKCU:\\S', 'B', b'\x90\x12', 'Binary')])
+        self.assertEqual(k._passos_python(k.SVC(['Fax', 'X Y'], 'demand', parar=False)), [('svc', 'Fax', 'demand', False), ('svc', 'X Y', 'demand', False)])
+        self.assertIsNone(k._passos_python("if ($x) { Set-Valor 'HKCU:\\S' 'N' 1 'DWord' | Out-Null }"))
+
+    def test_a_maior_parte_do_catalogo_sai_do_powershell(self):
+        com = sem = 0
+        for _, it in self._itens():
+            if k._passos_python(it.ps):
+                com += 1
+            else:
+                sem += 1
+        self.assertGreaterEqual(com, 90)   # 93 de 131 em 07/12/2026
+
+    def test_mesmas_regras_do_powershell(self):
+        reg = {('HKCU:\\S', 'Num'): (1, 4), ('HKCU:\\S', 'Txt'): ('Abc', 1), ('HKCU:\\S', 'TxtNum'): ('0', 1),
+               ('HKCU:\\S', 'Neg'): (0xFFFFFFFF, 4), ('HKCU:\\S', 'Exp'): ('abc', 2)}
+
+        class FakeKey:
+            def __init__(self, sub): self.sub = sub
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        fake = types.SimpleNamespace(HKEY_LOCAL_MACHINE='HKLM', HKEY_CURRENT_USER='HKCU', KEY_READ=1, KEY_WOW64_64KEY=2,
+                                     OpenKey=lambda h, sub, *a: FakeKey(h + ':\\' + sub),
+                                     QueryValueEx=lambda key, n: reg[(key.sub, n)] if (key.sub, n) in reg else (_ for _ in ()).throw(FileNotFoundError()))
+        with mock.patch.dict(sys.modules, {'winreg': fake}):
+            self.assertTrue(k._valor_reg_igual('HKCU:\\S', 'Num', 1, 'DWord'))
+            self.assertFalse(k._valor_reg_igual('HKCU:\\S', 'Num', 0, 'DWord'))
+            self.assertTrue(k._valor_reg_igual('HKCU:\\S', 'Txt', 'abc', 'String'))        # o -eq não diferencia maiúsculas
+            self.assertFalse(k._valor_reg_igual('HKCU:\\S', 'TxtNum', 0, 'DWord'))        # "0" texto não vale como número
+            self.assertTrue(k._valor_reg_igual('HKCU:\\S', 'Neg', -1, 'DWord'))           # o PowerShell lê DWord com sinal
+            self.assertTrue(k._valor_reg_igual('HKCU:\\S', 'Exp', 'abc', 'String'))       # String e ExpandString se equivalem
+            self.assertFalse(k._valor_reg_igual('HKCU:\\S', 'Falta', 1, 'DWord'))         # não existe: gravaria
+            with self.assertRaises(k._Duvida):
+                k._valor_reg_igual('HKCU:\\S', 'TaskbarDa', 0, 'DWord')                  # protegido pelo UCPD: fica com o PowerShell
+
+    def test_servicos_e_duvida_vao_para_o_powershell(self):
+        it_ok = types.SimpleNamespace(id='a', ps=k.SVC(['Fax'], 'disabled', parar=True))
+        it_dif = types.SimpleNamespace(id='b', ps=k.SVC(['Fax'], 'demand', parar=False))
+        it_sem = types.SimpleNamespace(id='c', ps=k.SVC(['NaoExiste'], 'disabled'))
+        it_duv = types.SimpleNamespace(id='d', ps=k.SVC(['Boot'], 'disabled'))
+        it_ps = types.SimpleNamespace(id='e', ps="Set-Tarefa '\\X' $false | Out-Null")
+
+        def serv(n):
+            if n == 'Boot':
+                raise k._Duvida(n)
+            return None if n == 'NaoExiste' else ('disabled', False)
+        with mock.patch.object(k, 'WINDOWS', True), mock.patch.object(k, '_servico', serv):
+            r = k._confere_python([it_ok, it_dif, it_sem, it_duv, it_ps])
+        self.assertEqual(r, {'a': True, 'b': False, 'c': True})
+
+    def test_servico_rodando_com_parar_falta(self):
+        it = types.SimpleNamespace(id='a', ps=k.SVC(['Fax'], 'disabled', parar=True))
+        with mock.patch.object(k, 'WINDOWS', True), mock.patch.object(k, '_servico', lambda n: ('disabled', True)):
+            self.assertEqual(k._confere_python([it]), {'a': False})

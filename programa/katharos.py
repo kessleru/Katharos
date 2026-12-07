@@ -4912,6 +4912,164 @@ def _confere_ps(ctx, itens):
     return _confere_um_ps(ctx, itens)
 
 
+# ─────────────── conferência sem PowerShell (5.1.0) ───────────────
+# Item feito só de Set-Valor (registro) e Set-Servico (modo de serviço) é conferido direto pelo Python, com as MESMAS regras do
+# PowerShell (Set-Valor/_Iguais/_LeValor e Set-Servico/Get-ModoServico, em 20-nucleo.py). Abrir PowerShell custa ~110 MB e meio segundo
+# cada; numa área como Serviços abriam vários juntos. Na dúvida (valor protegido pelo UCPD, tipo que não sei comparar, registro sem
+# permissão), o item volta para o PowerShell: nunca um "já está assim" que o PowerShell não daria.
+
+_STR_PS = r"'((?:[^'‘’‚‛]|(['‘’‚‛])\2)*)'"
+_RE_VALOR = re.compile(r"^Set-Valor " + _STR_PS + " " + _STR_PS.replace(r'\2', r'\4') +
+                       r" (-?\d+|\(\[byte\[\]\]\((?:0x[0-9a-f]{2}(?:,0x[0-9a-f]{2})*)?\)\)|" + _STR_PS.replace(r'\2', r'\7') + r")"
+                       r" '(DWord|QWord|String|ExpandString|Binary)' \| Out-Null$")
+_RE_SERV = re.compile(r"^foreach \(\$__s in @\((.*)\)\) \{ Set-Servico \$__s '(disabled|demand|auto|delayed-auto)'( -Parar)? \| Out-Null \}$")
+
+
+def _des_psq(txt):
+    return re.sub(r"(['‘’‚‛])\1", r'\1', txt)
+
+
+def _passos_python(ps):
+    """[('reg', caminho, nome, valor, tipo) | ('svc', nome, modo, parar)] se o item é só isso; None se tem qualquer outra coisa."""
+    passos = []
+    for linha in (l.strip() for l in (ps or '').split('\n')):
+        if not linha:
+            continue
+        m = _RE_VALOR.match(linha)
+        if m:
+            bruto, tipo = m.group(5), m.group(8)
+            if bruto.startswith("'"):
+                valor = _des_psq(bruto[1:-1])
+            elif bruto.startswith('('):
+                valor = bytes(int(x, 16) for x in re.findall(r'0x([0-9a-f]{2})', bruto))
+            else:
+                valor = int(bruto)
+            passos.append(('reg', _des_psq(m.group(1)), _des_psq(m.group(3)), valor, tipo))
+            continue
+        m = _RE_SERV.match(linha)
+        if m:
+            nomes = [_des_psq(a) for a, _ in re.findall(_STR_PS, m.group(1))]
+            passos += [('svc', n, m.group(2), bool(m.group(3))) for n in nomes]
+            continue
+        return None
+    return passos or None
+
+
+class _Duvida(Exception):
+    """O Python não sabe responder igual ao PowerShell: o item vai para o PowerShell."""
+
+
+_TIPOS_REG = {1: 'String', 2: 'ExpandString', 3: 'Binary', 4: 'DWord', 7: 'MultiString', 11: 'QWord'}
+
+
+def _valor_reg_igual(caminho, nome, valor, tipo):
+    """Set-Valor em modo teste: True = não mudaria (igual, com o tipo compatível)."""
+    import winreg
+    raiz, _, sub = caminho.partition(':\\')
+    hive = {'HKLM': winreg.HKEY_LOCAL_MACHINE, 'HKCU': winreg.HKEY_CURRENT_USER}.get(raiz.upper())
+    if hive is None or nome in UCPD_PROTEGIDOS:
+        raise _Duvida(caminho)
+    n = '' if nome == '(default)' else nome
+    try:
+        with winreg.OpenKey(hive, sub, 0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k:
+            atual, t = winreg.QueryValueEx(k, n)
+    except FileNotFoundError:
+        return False          # chave ou valor não existe: o Set-Valor gravaria
+    except OSError as e:
+        raise _Duvida(str(e))  # sem permissão e afins: o _LeValor do PowerShell engole e diria "falta"; melhor perguntar a ele
+    tipo_atual = _TIPOS_REG.get(t)
+    if tipo_atual is None or tipo_atual == 'MultiString':
+        raise _Duvida(caminho)
+    # _Iguais: bytes pela sequência; o resto como texto, sem diferenciar maiúsculas (o -eq do PowerShell). O PowerShell lê DWord e
+    # QWord com sinal (Int32/Int64): 0xFFFFFFFF vira -1 lá
+    if isinstance(valor, bytes) or isinstance(atual, bytes):
+        igual = isinstance(valor, bytes) and isinstance(atual, bytes) and valor == atual
+    else:
+        if tipo_atual == 'DWord' and isinstance(atual, int) and atual > 0x7FFFFFFF:
+            atual -= 1 << 32
+        elif tipo_atual == 'QWord' and isinstance(atual, int) and atual > 0x7FFFFFFFFFFFFFFF:
+            atual -= 1 << 64
+        igual = str(atual).casefold() == str(valor).casefold()
+    if not igual:
+        return False
+    textos = ('String', 'ExpandString')
+    return nome == '(default)' or tipo_atual == tipo or (tipo_atual in textos and tipo in textos)
+
+
+def _servico(nome):
+    """(modo, rodando) como o Get-ModoServico; None se o serviço não existe."""
+    import ctypes
+    import winreg
+    from ctypes import wintypes
+    adv = ctypes.WinDLL('advapi32', use_last_error=True)
+    adv.OpenSCManagerW.restype = wintypes.HANDLE
+    adv.OpenServiceW.restype = wintypes.HANDLE
+    adv.OpenSCManagerW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD]
+    adv.OpenServiceW.argtypes = [wintypes.HANDLE, wintypes.LPCWSTR, wintypes.DWORD]
+    adv.CloseServiceHandle.argtypes = [wintypes.HANDLE]
+
+    class STATUS(ctypes.Structure):
+        _fields_ = [(c, wintypes.DWORD) for c in ('tipo', 'estado', 'aceita', 'saida', 'saida_servico', 'passo', 'espera')]
+    adv.QueryServiceStatus.argtypes = [wintypes.HANDLE, ctypes.POINTER(STATUS)]
+    scm = adv.OpenSCManagerW(None, None, 0x0001)   # SC_MANAGER_CONNECT
+    if not scm:
+        raise _Duvida('sem acesso ao gerenciador de serviços')
+    try:
+        h = adv.OpenServiceW(scm, nome, 0x0004)    # SERVICE_QUERY_STATUS
+        if not h:
+            if ctypes.get_last_error() == 1060:     # ERROR_SERVICE_DOES_NOT_EXIST: o Set-Servico não faz nada
+                return None
+            raise _Duvida(nome)
+        try:
+            st = STATUS()
+            if not adv.QueryServiceStatus(h, ctypes.byref(st)):
+                raise _Duvida(nome)
+            rodando = st.estado == 4                # SERVICE_RUNNING
+        finally:
+            adv.CloseServiceHandle(h)
+    finally:
+        adv.CloseServiceHandle(scm)
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, 'SYSTEM\\CurrentControlSet\\Services\\' + nome, 0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k:
+            start = winreg.QueryValueEx(k, 'Start')[0]
+            try:
+                atrasado = winreg.QueryValueEx(k, 'DelayedAutostart')[0] == 1
+            except OSError:
+                atrasado = False
+    except OSError:
+        raise _Duvida(nome)
+    modo = {2: 'delayed-auto' if atrasado else 'auto', 3: 'demand', 4: 'disabled'}.get(start)
+    if modo is None:   # boot e system: o Get-ModoServico devolveria outro texto; deixa com ele
+        raise _Duvida(nome)
+    return modo, rodando
+
+
+def _confere_python(itens):
+    """{id: True/False} dos itens que o Python confere; os outros (de fora do dicionário) vão para o PowerShell."""
+    if not WINDOWS or os.environ.get('KATHAROS_CONFERE_PS') == '1':
+        return {}
+    out = {}
+    for i in itens:
+        passos = _passos_python(i.ps)
+        if not passos:
+            continue
+        try:
+            ja = True
+            for pa in passos:
+                if pa[0] == 'reg':
+                    ja = _valor_reg_igual(*pa[1:]) and ja
+                else:
+                    sv = _servico(pa[1])
+                    if sv is not None and (sv[0] != pa[2] or (pa[3] and sv[1])):
+                        ja = False
+            out[i.id] = ja
+        except _Duvida:
+            continue
+        except Exception as e:   # qualquer surpresa: o PowerShell confere, e fica no registro para entender depois
+            LOG.escreve(f'conferência em Python: {i.id}: {e!r}')
+    return out
+
+
 def _confere_um_ps(ctx, itens):
     corpo = '\n'.join('$__p = $script:PLANOS; $__e = $false\ntry {\n' + i.ps + '\n} catch { $__e = $true }\n'
                       'Dado ' + psq('ja:' + i.id) + ' $(if ($__e) { $null } else { $script:PLANOS -eq $__p })' for i in itens)
@@ -4952,7 +5110,10 @@ def confere_itens(ctx, itens, pacote_=None, max_idade_h=0, so_guardado=False):
         vs.append((chave, i))
     if not WINDOWS or not vs:
         return
-    res = _confere_ps(ctx, [i for _, i in vs])
+    res = _confere_python([i for _, i in vs])
+    resto = [i for _, i in vs if i.id not in res]
+    if resto:
+        res.update(_confere_ps(ctx, resto))
     novos = {}
     for chave, i in vs:
         i.ja, i.ja_t = res.get(i.id), agora

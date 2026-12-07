@@ -115,6 +115,12 @@ jobs:
           $dif = Compare-Object $a $d
           Write-Host "linhas diferentes entre antes e depois: $(@($dif).Count)"
           $dif | Select-Object -First 30 | ForEach-Object { Write-Host "$($_.SideIndicator) $($_.InputObject)" }
+      - name: conferência em Python igual à do PowerShell (registro e serviços), antes e depois de aplicar
+        run: |
+          python tests/confere_igual.py
+          python programa/katharos.py privacidade --sim --modo equilibrado --sem-cor
+          python tests/confere_igual.py
+          python programa/katharos.py desfazer privacidade --sim --sem-cor
       - name: leitura leve de temperatura e consumo (sem janela, só leitura)
         run: |
           python programa/katharos.py amostrar --sem-cor
