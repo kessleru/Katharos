@@ -10187,8 +10187,15 @@ def _relatorio_turbo(plano):
     a, d = plano.get('antes') or {}, plano.get('depois') or {}
     rel_secao('turbo', {'modo': plano['modo'], 'etapas': plano['etapas'], 'itens': plano.get('itens', {}), 'feitas': plano['feitas'],
                         'concluido': bool(plano.get('concluido'))})
-    rel_secao('antes_depois', {'linhas': linhas_antes_depois(a, d), 'livre_gb': livre_total_gb(),
-                               'pacotes': [e for e in plano['etapas'] if e in PACOTES]})
+    # a mesma conferência do cartão (5.0.1): turbo que não terminou, medida faltando ou medidas de épocas e estados diferentes não viram
+    # "antes e depois". Antes o turbo gravava a tabela sem conferir, e ela ia em todo relatório (CPU 12 → 42 %, C: com 21 GB num disco com 126)
+    ok, motivo = (comparaveis(a, d) if a and d else (False, 'falta a medida de antes ou a de depois')) if plano.get('concluido') else (False, 'o turbo não terminou')
+    if ok:
+        rel_secao('antes_depois', {'linhas': linhas_antes_depois(a, d), 'livre_gb': livre_total_gb(), 'comparavel': True,
+                                   'pacotes': [e for e in plano['etapas'] if e in PACOTES],
+                                   'antes_em': str(a.get('quando') or ''), 'depois_em': str(d.get('quando') or '')})
+    else:
+        rel_secao('antes_depois', {'linhas': [], 'comparavel': False, 'motivo': motivo})
 
 
 # ─────────────── manutenção semanal ───────────────
@@ -15742,7 +15749,7 @@ class CanalApi:
 
 
 # o motor de administrador só faz o que precisa de administrador (e o mínimo para conversar): o resto é com o motor comum
-METODOS_ELEVADOS = {'aplicar', 'desfazer', 'versao', 'aviso', 'metodos', 'tarefas_consertar', 'fps_liberar'}
+METODOS_ELEVADOS = {'aplicar', 'desfazer', 'versao', 'aviso', 'metodos', 'tarefas_consertar', 'fps_liberar', 'manutencao_agendar'}
 
 
 def responde_api(ctx, canal, pedido, permitidos=None):
@@ -16605,6 +16612,40 @@ def api_desfazer(ctx, p, ev):
     return _com_trava(faz)
 
 
+@metodo_api('manutencao_estado')
+def api_manutencao_estado(ctx, p, ev):
+    """A manutenção sozinha (a mesma do "agendar" do terminal): ligada, com que frequência e quando rodou. Até a 5.0.2 a janela não tinha
+    como ligar, e nenhum PC dos relatórios tinha a manutenção rodando (KTH-EPBZE7, JWSTKF, 9F7K54)."""
+    e = estado()
+    if not WINDOWS:
+        return {'ligada': False, 'freq': '', 'ultima': e.get('manut_ultima')}
+    s = roda_ps(ctx.t, f"$__x = Get-ScheduledTask -TaskName {psq(TAREFA_MANUT)} -ErrorAction SilentlyContinue; if (-not $__x) {{ $__x = Get-ScheduledTask -TaskName {psq(TAREFA_MANUT_ANTIGA)} -ErrorAction SilentlyContinue }}; if ($__x) {{ Dado 'tarefa' @{{ estado = [string]$__x.State }} }}",
+                'tarefa', minutos=1, mostra=False)
+    tk = s.dados.get('tarefa')
+    ligada = isinstance(tk, dict) and tk.get('estado') != 'Disabled'
+    return {'ligada': ligada, 'freq': (e.get('manut_freq') or 'semanal') if ligada else '', 'ultima': e.get('manut_ultima')}
+
+
+@metodo_api('manutencao_agendar', muda=True)
+def api_manutencao_agendar(ctx, p, ev):
+    """{"freq": "semanal" | "diaria" | "desligar"}: liga ou desliga a manutenção sozinha (precisa de administrador, como no terminal)."""
+    freq = p.get('freq')
+    if freq not in ('semanal', 'diaria', 'desligar'):
+        raise ErroApi('pedido_invalido', '{"freq": "semanal" | "diaria" | "desligar"}')
+
+    def faz():
+        if freq == 'desligar':
+            for nome in (TAREFA_MANUT, TAREFA_MANUT_ANTIGA):
+                roda_ps(ctx.t, f"Unregister-ScheduledTask -TaskName {psq(nome)} -Confirm:$false -ErrorAction SilentlyContinue", 'remover', minutos=1, mostra=False)
+            remove_amostra(ctx)
+            marca_estado('manut_freq', '')
+            return {'ligada': False, 'freq': ''}
+        if instala_manutencao(ctx, freq) != 0:
+            raise ErroApi('agendar_falhou', 'O Windows não deixou criar a tarefa de manutenção. Nada foi ligado; o motivo ficou no registro do Katharos.')
+        return {'ligada': True, 'freq': freq}
+    return _com_trava(faz)
+
+
 # ───────── motor elevado: a mesma API num pipe com nome, só para quem tem a senha da sessão ─────────
 # A interface roda como o usuário. Para mudar o PC, ela abre este mesmo programa como administrador (um UAC por sessão) com
 #   katharos api --pipe NOME --dono SID --senha SENHA
@@ -17156,6 +17197,22 @@ def _env_historico(ctx):
             'ultimo_ponto': e.get('ultimo_ponto')}
 
 
+def _antes_depois_que_vale(sec, dias=30):
+    """O "antes e depois" guardado só vai para o relatório se passou pela conferência (5.0.1: mesma época, mesmo estado de energia) e
+    tem até 30 dias. Uma tabela antiga, gravada sem conferir, ia em todo relatório para sempre (KTH-EPBZE7, 5.0.2)."""
+    if not isinstance(sec, dict) or not isinstance(sec.get('dados'), dict):
+        return None
+    d = sec['dados']
+    if 'comparavel' not in d:
+        return {'linhas': [], 'comparavel': False, 'motivo': 'medida de uma versão antiga, feita sem conferir se dava para comparar'}
+    try:
+        if (datetime.now() - datetime.fromisoformat(str(sec.get('quando')))).days > dias:
+            return {'linhas': [], 'comparavel': False, 'motivo': f'a comparação tem mais de {dias} dias'}
+    except ValueError:
+        return None
+    return d
+
+
 def _env_eficiencia(ctx):
     out = {}
     try:
@@ -17183,7 +17240,7 @@ def _env_eficiencia(ctx):
         out['sugestoes_erro'] = type(ex).__name__
     out['respostas'] = estado().get('conselheiro_respostas') or {}
     sec = rel_carrega().get('secoes') or {}
-    out['antes_depois'] = (sec.get('antes_depois') or {}).get('dados')
+    out['antes_depois'] = _antes_depois_que_vale(sec.get('antes_depois'))
     out['benchmark'] = (sec.get('benchmark') or {}).get('dados')
     return out
 

@@ -4656,3 +4656,27 @@ class TestAplicarSemPonto(unittest.TestCase):
                 k.api_aplicar(ctx, {'itens': {'privacidade': ['telemetria']}}, lambda *a: None)
         self.assertEqual(e.exception.codigo, 'sem_ponto')
         self.assertEqual(aplicou, [])
+
+
+class TestAntesDepoisDoRelatorio(unittest.TestCase):
+    def test_tabela_antiga_sem_conferencia_nao_vai(self):
+        velha = {'quando': '2026-11-13T00:08:00', 'dados': {'linhas': [['CPU em repouso', '12 %', '42 %', '+29 %']], 'livre_gb': 0, 'pacotes': []}}
+        r = k._antes_depois_que_vale(velha)
+        self.assertFalse(r['comparavel'])
+        self.assertEqual(r['linhas'], [])
+
+    def test_tabela_conferida_e_recente_vai(self):
+        boa = {'quando': k.agora_iso(), 'dados': {'linhas': [['x', '1', '2', '+1']], 'comparavel': True}}
+        self.assertEqual(k._antes_depois_que_vale(boa)['linhas'], [['x', '1', '2', '+1']])
+
+    def test_conferida_mas_velha_nao_vai(self):
+        velha = {'quando': '2026-01-01T00:00:00', 'dados': {'linhas': [['x', '1', '2', '+1']], 'comparavel': True}}
+        self.assertFalse(k._antes_depois_que_vale(velha)['comparavel'])
+
+    def test_turbo_que_nao_terminou_nao_grava_tabela(self):
+        gravado = {}
+        with mock.patch.object(k, 'rel_secao', lambda n, d: gravado.__setitem__(n, d)):
+            k._relatorio_turbo({'modo': 'equilibrado', 'etapas': ['privacidade'], 'feitas': [], 'concluido': False,
+                                'antes': {'cpu': 12}, 'depois': {'cpu': 42}})
+        self.assertFalse(gravado['antes_depois']['comparavel'])
+        self.assertEqual(gravado['antes_depois']['linhas'], [])

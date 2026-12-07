@@ -57,6 +57,12 @@
   "linha_de_base": {
    "muda": false
   },
+  "manutencao_agendar": {
+   "muda": true
+  },
+  "manutencao_estado": {
+   "muda": false
+  },
   "memoria": {
    "muda": false
   },

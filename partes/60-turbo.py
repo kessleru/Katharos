@@ -409,8 +409,15 @@ def _relatorio_turbo(plano):
     a, d = plano.get('antes') or {}, plano.get('depois') or {}
     rel_secao('turbo', {'modo': plano['modo'], 'etapas': plano['etapas'], 'itens': plano.get('itens', {}), 'feitas': plano['feitas'],
                         'concluido': bool(plano.get('concluido'))})
-    rel_secao('antes_depois', {'linhas': linhas_antes_depois(a, d), 'livre_gb': livre_total_gb(),
-                               'pacotes': [e for e in plano['etapas'] if e in PACOTES]})
+    # a mesma conferência do cartão (5.0.1): turbo que não terminou, medida faltando ou medidas de épocas e estados diferentes não viram
+    # "antes e depois". Antes o turbo gravava a tabela sem conferir, e ela ia em todo relatório (CPU 12 → 42 %, C: com 21 GB num disco com 126)
+    ok, motivo = (comparaveis(a, d) if a and d else (False, 'falta a medida de antes ou a de depois')) if plano.get('concluido') else (False, 'o turbo não terminou')
+    if ok:
+        rel_secao('antes_depois', {'linhas': linhas_antes_depois(a, d), 'livre_gb': livre_total_gb(), 'comparavel': True,
+                                   'pacotes': [e for e in plano['etapas'] if e in PACOTES],
+                                   'antes_em': str(a.get('quando') or ''), 'depois_em': str(d.get('quando') or '')})
+    else:
+        rel_secao('antes_depois', {'linhas': [], 'comparavel': False, 'motivo': motivo})
 
 
 # ─────────────── manutenção semanal ───────────────

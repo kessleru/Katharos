@@ -305,6 +305,22 @@ def _env_historico(ctx):
             'ultimo_ponto': e.get('ultimo_ponto')}
 
 
+def _antes_depois_que_vale(sec, dias=30):
+    """O "antes e depois" guardado só vai para o relatório se passou pela conferência (5.0.1: mesma época, mesmo estado de energia) e
+    tem até 30 dias. Uma tabela antiga, gravada sem conferir, ia em todo relatório para sempre (KTH-EPBZE7, 5.0.2)."""
+    if not isinstance(sec, dict) or not isinstance(sec.get('dados'), dict):
+        return None
+    d = sec['dados']
+    if 'comparavel' not in d:
+        return {'linhas': [], 'comparavel': False, 'motivo': 'medida de uma versão antiga, feita sem conferir se dava para comparar'}
+    try:
+        if (datetime.now() - datetime.fromisoformat(str(sec.get('quando')))).days > dias:
+            return {'linhas': [], 'comparavel': False, 'motivo': f'a comparação tem mais de {dias} dias'}
+    except ValueError:
+        return None
+    return d
+
+
 def _env_eficiencia(ctx):
     out = {}
     try:
@@ -332,7 +348,7 @@ def _env_eficiencia(ctx):
         out['sugestoes_erro'] = type(ex).__name__
     out['respostas'] = estado().get('conselheiro_respostas') or {}
     sec = rel_carrega().get('secoes') or {}
-    out['antes_depois'] = (sec.get('antes_depois') or {}).get('dados')
+    out['antes_depois'] = _antes_depois_que_vale(sec.get('antes_depois'))
     out['benchmark'] = (sec.get('benchmark') or {}).get('dados')
     return out
 

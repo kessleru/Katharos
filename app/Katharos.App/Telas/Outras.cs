@@ -234,7 +234,7 @@ public class Desfazer : Tela
 public class Configuracoes : Tela
 {
     // as que importam para quem usa as janelas, na ordem de uso (as de aparência do terminal ficam na CLI)
-    static readonly string[] Mostrar = { "modo", "confirmar", "abrir-com-windows", "relatorio-automatico", "tempo-real", "avisos", "coleta-em-jogo", "atualizacoes", "canal", "animacoes" };
+    static readonly string[] Mostrar = { "modo", "confirmar", "abrir-com-windows", "relatorio-automatico", "tempo-real", "avisos", "coleta-em-jogo", "fps", "atualizacoes", "canal", "animacoes" };
     // o que o motor pode avisar e quando (I24)
     static readonly string[] Motor = { "avisos-intervalo", "avisos-no-jogo", "resumo-diario" };
     static readonly Dictionary<string, string[]> OpcoesCurtas = new() { ["avisos-intervalo"] = new[] { "2", "6", "12", "24" } };
@@ -249,6 +249,7 @@ public class Configuracoes : Tela
             try { fpsLiberado = (await Servico.Le("fps_estado")).B("liberado"); } catch (Exception e) { Registro.Escreve("fps: " + e.Message); }
         var lista = new StackPanel { Children = { Subtitulo("Preferências", null, "config") } };
         foreach (var k in Mostrar) Preferencia(d, k, lista);
+        await Manutencao(lista);
         var motor = new StackPanel { Children = { Subtitulo("O motor de inteligência", null, "central") } };
         foreach (var k in Motor) Preferencia(d, k, motor);
         // o que ele nunca propõe: comandos separados por vírgula
@@ -346,6 +347,33 @@ public class Configuracoes : Tela
 
     bool? fpsLiberado;
 
+    /// <summary>A manutenção sozinha (a do "agendar" do terminal). Até a 5.0.2 só dava para ligar pelo terminal, e nenhum PC dos relatórios
+    /// a tinha rodando: limpeza leve, aviso de disco falhando e reaplicar o que a atualização do Windows desfaz.</summary>
+    async Task Manutencao(StackPanel lista)
+    {
+        JsonNode? m = null;
+        try { m = await Servico.Le("manutencao_estado"); } catch (Exception e) { Registro.Escreve("manutenção: " + e.Message); return; }
+        string atual = m.B("ligada") ? (m.S("freq") == "" ? "semanal" : m.S("freq")) : "desligar";
+        var ops = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        foreach (var (valor, rot) in new[] { ("desligar", "desligada"), ("semanal", "semanal"), ("diaria", "diária") })
+            ops.Children.Add(Botao(rot, valor == atual, async () =>
+            {
+                if (valor == atual) return;
+                Trabalho.Comeca(valor == "desligar" ? "Desligando a manutenção…" : "Ligando a manutenção…");
+                try
+                {
+                    await Servico.Muda("manutencao_agendar", new { freq = valor });
+                    Janela.Atual?.Aviso(valor == "desligar" ? "Desligada" : "Ligada");
+                }
+                catch (Exception e) { MostraErro(e, "Não deu para mudar a manutenção", "Nada mudou."); }
+                finally { Trabalho.Termina(); }
+                await Recarrega();
+            }));
+        string quando = m.S("ultima") != "" ? $" Rodou {Quando(m.S("ultima"))}." : "";
+        var linha = Linha("Manutenção sozinha", "Com o PC parado e na tomada: limpeza leve, avisa se o disco estiver falhando e reaplica o que uma atualização do Windows desfez." + quando, null, ops);
+        lista.Children.Add(linha);
+    }
+
     async Task LiberaFps()
     {
         var j = Janela.Atual!;
@@ -380,7 +408,7 @@ public class Configuracoes : Tela
         ["avisos-no-jogo"] = null,
         ["resumo-diario"] = null,
         ["energia-automatica"] = "No notebook: troca o plano na tomada e na bateria.",
-        ["fps"] = null,
+        ["fps"] = "FPS, 1% mais lento e travadas nos jogos.",
         ["animacoes"] = null,
     };
 

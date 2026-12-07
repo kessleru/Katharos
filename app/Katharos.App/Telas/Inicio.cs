@@ -107,6 +107,10 @@ public class Inicio : Tela
                           (graves > 0 ? $"{(graves == 1 ? "Uma é grave" : graves + " são graves")}: {achados[0].S("titulo")}." : "Nenhuma é grave.")
                           + (rx.D("resolvidos") is double rs && rs > 0 ? $" {(rs == 1 ? "Uma já foi resolvida" : Num(rs) + " já foram resolvidas")} desde o raio-x." : ""),
                           Botao("Ver o diagnóstico", true, () => Abre("raiox")));
+            // raio-x velho (relatório KTH-9F7K54: três semanas, feito pela 4.4.0): a nota e os achados são de outro PC e de outras regras
+            if (!Servico.Exemplo && DateTime.TryParse(rx.S("quando"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var feito) && (DateTime.Now - feito).TotalDays >= 14)
+                passo = Proximo("Refaça o raio-x", $"O último é de {(int)(DateTime.Now - feito).TotalDays} dias atrás: o PC mudou desde então, e as regras da nota também. 1 a 3 minutos. Só lê.",
+                                Botao("Fazer o raio-x de novo", true, () => Abre("raiox")));
         }
 
         // I16: quando o motor já concluiu algo, a frase principal e a ação que mais rende vêm dele (com a previsão e como desfazer)

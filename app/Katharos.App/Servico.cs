@@ -236,6 +236,8 @@ public static class DadosDeExemplo
             """),
         "linha_de_base" => JsonNode.Parse("""{"metricas": {"cpu": {"jogo": {"p10": 22, "p90": 58, "dias": 12}}, "ram": {"jogo": {"p10": 52, "p90": 66, "dias": 12}}, "temp_cpu": {"jogo": {"p10": 61, "p90": 78, "dias": 12}}, "disco": {"jogo": {"p10": 1, "p90": 12, "dias": 12}}}}"""),
         "memoria_programas" => MemoriaProgramas(),
+        "fps_estado" => JsonNode.Parse("""{"liberado": true}"""),
+        "manutencao_estado" => JsonNode.Parse("""{"ligada": true, "freq": "semanal", "ultima": "2026-11-09T03:12:00"}"""),
         "memoria" => JsonNode.Parse("""{"contagens": {"minutos": 41230, "horas": 0, "sessoes": 14, "resultados": 3}, "desde": "2026-09-30T18:02:00", "bytes": 9400000}"""),
         "perguntar" => JsonNode.Parse("""
             {"resposta": "O que segura os seus jogos: economia de energia. O que eu vi: CPU freando em 31 % do tempo nas sessões de jogo. Plano de energia de desempenho na tomada.",

@@ -60,7 +60,7 @@ class CanalApi:
 
 
 # o motor de administrador só faz o que precisa de administrador (e o mínimo para conversar): o resto é com o motor comum
-METODOS_ELEVADOS = {'aplicar', 'desfazer', 'versao', 'aviso', 'metodos', 'tarefas_consertar', 'fps_liberar'}
+METODOS_ELEVADOS = {'aplicar', 'desfazer', 'versao', 'aviso', 'metodos', 'tarefas_consertar', 'fps_liberar', 'manutencao_agendar'}
 
 
 def responde_api(ctx, canal, pedido, permitidos=None):
@@ -920,6 +920,40 @@ def api_desfazer(ctx, p, ev):
         except Exception as ex:
             LOG.escreve(f'api desfazer: pensar depois falhou: {ex!r}')
         return {'pacotes': res}
+    return _com_trava(faz)
+
+
+@metodo_api('manutencao_estado')
+def api_manutencao_estado(ctx, p, ev):
+    """A manutenção sozinha (a mesma do "agendar" do terminal): ligada, com que frequência e quando rodou. Até a 5.0.2 a janela não tinha
+    como ligar, e nenhum PC dos relatórios tinha a manutenção rodando (KTH-EPBZE7, JWSTKF, 9F7K54)."""
+    e = estado()
+    if not WINDOWS:
+        return {'ligada': False, 'freq': '', 'ultima': e.get('manut_ultima')}
+    s = roda_ps(ctx.t, f"$__x = Get-ScheduledTask -TaskName {psq(TAREFA_MANUT)} -ErrorAction SilentlyContinue; if (-not $__x) {{ $__x = Get-ScheduledTask -TaskName {psq(TAREFA_MANUT_ANTIGA)} -ErrorAction SilentlyContinue }}; if ($__x) {{ Dado 'tarefa' @{{ estado = [string]$__x.State }} }}",
+                'tarefa', minutos=1, mostra=False)
+    tk = s.dados.get('tarefa')
+    ligada = isinstance(tk, dict) and tk.get('estado') != 'Disabled'
+    return {'ligada': ligada, 'freq': (e.get('manut_freq') or 'semanal') if ligada else '', 'ultima': e.get('manut_ultima')}
+
+
+@metodo_api('manutencao_agendar', muda=True)
+def api_manutencao_agendar(ctx, p, ev):
+    """{"freq": "semanal" | "diaria" | "desligar"}: liga ou desliga a manutenção sozinha (precisa de administrador, como no terminal)."""
+    freq = p.get('freq')
+    if freq not in ('semanal', 'diaria', 'desligar'):
+        raise ErroApi('pedido_invalido', '{"freq": "semanal" | "diaria" | "desligar"}')
+
+    def faz():
+        if freq == 'desligar':
+            for nome in (TAREFA_MANUT, TAREFA_MANUT_ANTIGA):
+                roda_ps(ctx.t, f"Unregister-ScheduledTask -TaskName {psq(nome)} -Confirm:$false -ErrorAction SilentlyContinue", 'remover', minutos=1, mostra=False)
+            remove_amostra(ctx)
+            marca_estado('manut_freq', '')
+            return {'ligada': False, 'freq': ''}
+        if instala_manutencao(ctx, freq) != 0:
+            raise ErroApi('agendar_falhou', 'O Windows não deixou criar a tarefa de manutenção. Nada foi ligado; o motivo ficou no registro do Katharos.')
+        return {'ligada': True, 'freq': freq}
     return _com_trava(faz)
 
 
