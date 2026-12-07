@@ -86,9 +86,13 @@ public class Otimizar : Tela
     /// <summary>A forma da lista (áreas e ids): se mudou, a tela é refeita; se não, só o "já está assim" de cada linha muda.</summary>
     static string Forma(JsonNode? d) => string.Join("|", d.A("areas").Select(a => a.S("nome") + ":" + string.Join(",", a.A("itens").Select(i => i.S("id")))));
 
+    /// <summary>PC de empresa ou escola (domínio, Intune, conta de trabalho): "" quando não é. Relatório KTH-JWSTKF.</summary>
+    string gerenciado = "";
+
     void Le(JsonNode? d, bool novoModo = false)
     {
         lista = d;
+        gerenciado = d.S("gerenciado");
         var abertas = areas.Where(a => a.Aberta).Select(a => a.J.S("nome")).ToHashSet();
         // vindo de um botão ("Escolher quais abrem"): só aquela área aberta
         if (!focoFeito && foco != "") abertas = new() { foco };
@@ -268,7 +272,18 @@ public class Otimizar : Tela
             Direita = aplicar, MinMeio = 260,
         };
         barra.IsVisible = true;
-        Monta(cab, passo1, passo2);
+        if (gerenciado != "")
+            Monta(cab, new Border
+            {
+                Margin = new Thickness(32, 0, 32, 20), Padding = new Thickness(16, 12), CornerRadius = new CornerRadius(2), BorderThickness = new Thickness(1),
+                BorderBrush = Tema.Ambar, Background = Tema.AmbarFraco,
+                Child = new StackPanel { Spacing = 4, Children = {
+                    T("Este PC é de empresa ou escola", "forte", tamanho: 14),
+                    T("A equipe de TI pode desfazer ou bloquear o que o Katharos mudar. Prefira o modo seguro.", "rotulo", tamanho: 13.5, quebra: true),
+                    Detalhes(T($"Ele é controlado por: {gerenciado}. Mudar serviços e regras do Windows pode ir contra as regras da empresa ou da escola. " +
+                               "Na dúvida, fale com quem cuida do PC antes.", "rotulo", tamanho: 13.5, quebra: true)) } },
+            }, passo1, passo2);
+        else Monta(cab, passo1, passo2);
         MostraAndamento();
         // veio de um botão: rola até a área e destaca por um instante (uma vez só, não a cada leitura nova)
         if (!focoFeito && foco != "" && areas.FirstOrDefault(x => x.J.S("nome") == foco)?.Caixa is Border alvo)
@@ -400,7 +415,7 @@ public class Otimizar : Tela
             // o que perde fica à vista também (pedido do dono): a primeira frase; o resto continua em "detalhes"
             textos.Children.Add(Sinal("Perde:", Tema.Osso, temCusto ? Primeira(custo) : "nada que você note."));
             var detalhes = new StackPanel { Spacing = 4, IsVisible = false, Margin = new Thickness(0, 4, 0, 0) };
-            if (explica != "") detalhes.Children.Add(T(explica, "rotulo", tamanho: 13.5, quebra: true).Com(t => t.MaxWidth = 680));
+            if (explica != "") detalhes.Children.Add(T(explica, "rotulo", tamanho: 13.5, quebra: true).Com(t => { t.MaxWidth = 680; t.HorizontalAlignment = HorizontalAlignment.Left; }));
             if (temCusto && custo.Trim().TrimEnd('.').Length > Primeira(custo).TrimEnd('.').Length + 2) detalhes.Children.Add(Sinal("Perde:", Tema.Osso, custo));
             if (alerta != "") detalhes.Children.Add(Sinal("Atenção:", Tema.Ambar, alerta));
             if (i.J.B("sem_volta")) detalhes.Children.Add(Sinal("Sem volta:", Tema.Vermelho, "o Desfazer não traz de volta."));

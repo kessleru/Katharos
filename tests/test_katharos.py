@@ -4752,3 +4752,38 @@ class TestConferenciaEmPython(unittest.TestCase):
         it = types.SimpleNamespace(id='a', ps=k.SVC(['Fax'], 'disabled', parar=True))
         with mock.patch.object(k, 'WINDOWS', True), mock.patch.object(k, '_servico', lambda n: ('disabled', True)):
             self.assertEqual(k._confere_python([it]), {'a': False})
+
+
+class TestCinco1(unittest.TestCase):
+    """5.1.0: PC de empresa vem no modo seguro; o relatório leva o consumo da janela e a leitura mais lenta."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp())
+        self.casa = k.CASA
+        k.CASA = self.tmp
+
+    def tearDown(self):
+        k.CASA = self.casa
+
+    def test_pc_de_empresa_vem_seguro_ate_escolher(self):
+        ctx = types.SimpleNamespace(perfil={'pc': {'gerenciado': True, 'gerenciado_por': 'domínio'}})
+        self.assertEqual(k._gerenciado_por(ctx), 'domínio')
+        self.assertEqual(k._modo_padrao(ctx), 'seguro')
+        k.salva_config('modo', 'extremo')
+        self.assertEqual(k._modo_padrao(ctx), 'extremo')
+        casa = types.SimpleNamespace(perfil={'pc': {'gerenciado': False}})
+        self.assertEqual(k._gerenciado_por(casa), '')
+
+    def test_consumo_da_janela(self):
+        self.assertIsNone(k._janela_pesa())
+        hoje = datetime.now().strftime('%Y-%m-%d')
+        velho = (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d')
+        k.grava_json(self.tmp / 'consumo-janela.json', {'dias': {
+            hoje: {'min': 10, 'ram_soma': 2000, 'ram_pico': 300, 'cpu_soma': 5, 'cpu_pico': 3},
+            velho: {'min': 10, 'ram_soma': 9000, 'ram_pico': 900, 'cpu_soma': 50, 'cpu_pico': 30}}})
+        j = k._janela_pesa()
+        self.assertEqual(j['minutos'], 10)
+        self.assertEqual(j['ram_media_mb'], 200)
+        self.assertEqual(j['ram_pico_mb'], 300)
+        self.assertEqual(j['cpu_media_pct'], 0.5)

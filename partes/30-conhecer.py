@@ -1390,7 +1390,7 @@ def raiox_dados(p, m, d, achados, queixas):
     """O raio-x como dados para o relatório único (tudo o que veio do PC é limpo lá, ao gravar)."""
     saude = d.get('saude') or {}
     return {
-        'nota': nota_pc(achados), 'queixas': list(queixas),
+        'nota': nota_pc(achados), 'queixas': list(queixas), 'versao': VERSAO,
         'achados': [{'titulo': a.titulo, 'impacto': a.impacto, 'evidencia': a.evidencia, 'faz': a.faz, 'comando': a.comando,
                      'categoria': categoria_achado(a.titulo, a.comando, a.queixas)}
                     for a in sorted(achados, key=lambda a: (-a.impacto, a.titulo))],

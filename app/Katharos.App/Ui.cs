@@ -220,8 +220,8 @@ public static class Ui
         var meio = new StackPanel { Spacing = 4 };
         if (etiqueta != null) { etiqueta.HorizontalAlignment = HorizontalAlignment.Left; etiqueta.Margin = new Thickness(0, 0, 0, 2); meio.Children.Add(etiqueta); }
         meio.Children.Add(T(titulo, null, Tema.Osso, 15, true).Com(t => t.FontWeight = FontWeight.SemiBold));
-        if (!string.IsNullOrWhiteSpace(explica)) meio.Children.Add(T(explica!, "rotulo", tamanho: 13.5, quebra: true).Com(t => t.MaxWidth = 720));
-        if (!string.IsNullOrWhiteSpace(detalhes)) meio.Children.Add(Detalhes(T(detalhes!, "rotulo", tamanho: 13.5, quebra: true).Com(t => t.MaxWidth = 720)));
+        if (!string.IsNullOrWhiteSpace(explica)) meio.Children.Add(T(explica!, "rotulo", tamanho: 13.5, quebra: true).Com(t => { t.MaxWidth = 720; t.HorizontalAlignment = HorizontalAlignment.Left; }));
+        if (!string.IsNullOrWhiteSpace(detalhes)) meio.Children.Add(Detalhes(T(detalhes!, "rotulo", tamanho: 13.5, quebra: true).Com(t => { t.MaxWidth = 720; t.HorizontalAlignment = HorizontalAlignment.Left; })));
         Control? esq = icone == null ? null : Icones.De(icone, 18, Tema.Apagado).Com(i => { i.VerticalAlignment = VerticalAlignment.Top; i.Margin = new Thickness(0, etiqueta != null ? 26 : 2, 16, 0); });
         return new Border { Padding = new Thickness(32, 18), BorderBrush = Tema.Linha, BorderThickness = new Thickness(0, 1, 0, 0),
                             Child = new Controles.Fileira { Esquerda = esq, Meio = meio, Direita = direita } };

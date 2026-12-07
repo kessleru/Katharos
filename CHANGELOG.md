@@ -18,6 +18,19 @@ Quando uma versão existe:
 - O botão de download do site baixa exatamente a última tag.
 - Cada versão lista só o que mudou para o usuário, em ordem de importância.
 
+## 5.1.0 · 7 de dezembro de 2026
+
+Mais leve para ler o PC, manutenção sozinha nas Configurações e textos mais simples.
+
+- **Leitura sem abrir PowerShell**: conferir o que já está feito no registro e nos serviços agora é feito direto, sem abrir o PowerShell (cada um gastava uns 110 MB e demorava para abrir). Vale para 93 dos 131 itens; os outros continuam como antes. Testado no Windows: o resultado é igual ao de antes, antes e depois de aplicar.
+- **Manutenção sozinha nas Configurações**: desligada, semanal ou diária. Com o PC parado e na tomada, apaga temporários, avisa se o disco estiver com defeito e refaz o que uma atualização do Windows desfez. Antes só dava para ligar pelo terminal, e nenhum PC dos relatórios tinha ligado.
+- **FPS nos jogos**: o botão "Liberar" voltou às Configurações. Ele tinha sumido, e por isso nenhuma sessão de jogo media FPS.
+- **PC de empresa ou escola**: o Otimizar avisa que a equipe de TI pode desfazer ou bloquear mudanças, e o modo vem "seguro" até você escolher outro.
+- **Início mais útil**: com raio-x de 14 dias ou mais, sugere refazer. Se o raio-x achou algo que o Katharos conserta e nada foi aplicado em 7 dias, mostra o conserto do mais pesado, com o que muda antes de confirmar. Nos primeiros passos, o terceiro agora é ligar a manutenção.
+- **Configurações em palavras simples**: cada opção tem um nome claro e uma frase curta; o resto fica em "detalhes". O texto de "Avisos na tela" e "Medir FPS" não aparece mais deslocado.
+- **Segundo plano mais leve em PC lento**: uma leitura que passa de meio segundo três vezes seguidas (placa de vídeo, memória de vídeo, temperatura) passa a ser feita a cada 30 segundos até melhorar. CPU, memória, disco e rede continuam a cada segundo.
+- **Relatório**: o "antes e depois" só vai quando as medidas são comparáveis e recentes. Passa a levar a leitura mais lenta do segundo plano, quanto o Katharos gasta com a janela aberta e a versão que fez o raio-x.
+
 ## 5.0.2 · 25 de novembro de 2026
 
 Revisão de estabilidade e do que cada modo marca: o modo recomendado não pode piorar o PC.

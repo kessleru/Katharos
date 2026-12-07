@@ -353,16 +353,46 @@ def _env_eficiencia(ctx):
     return out
 
 
+def _janela_pesa(dias=7):
+    """O consumo do Katharos com a janela aberta (a janela grava uma medida por minuto, somada por dia): pico e média de 7 dias."""
+    d = le_json(CASA / 'consumo-janela.json', None)
+    if not isinstance(d, dict) or not isinstance(d.get('dias'), dict):
+        return None
+    limite = (datetime.now() - timedelta(days=dias)).strftime('%Y-%m-%d')
+    vs = [v for k, v in d['dias'].items() if isinstance(k, str) and k >= limite and isinstance(v, dict)]
+    try:
+        n = sum(float(v.get('min') or 0) for v in vs)
+        if n <= 0:
+            return None
+        return {'minutos': int(n), 'dias': len(vs),
+                'ram_media_mb': round(sum(float(v.get('ram_soma') or 0) for v in vs) / n, 1),
+                'ram_pico_mb': round(max(float(v.get('ram_pico') or 0) for v in vs), 1),
+                'cpu_media_pct': round(sum(float(v.get('cpu_soma') or 0) for v in vs) / n, 2),
+                'cpu_pico_pct': round(max(float(v.get('cpu_pico') or 0) for v in vs), 2)}
+    except (TypeError, ValueError):
+        return None
+
+
 def _env_saude(ctx):
     quando, rx, _ = _raiox_guardado()
     sec = rel_carrega().get('secoes') or {}
     a = le_json(CASA / 'agora.json', None)
     sp = (a or {}).get('segundo_plano') if isinstance(a, dict) else None
-    return {'raiox': {'quando': quando, 'nota': rx.get('nota'),
+    custo = (sp or {}).get('custo') if isinstance(sp, dict) else None
+    lenta = None
+    if isinstance(custo, dict):
+        medias = [(nome, c.get('media_ms'), c.get('maior_ms')) for nome, c in custo.items()
+                  if isinstance(c, dict) and isinstance(c.get('media_ms'), (int, float))]
+        if medias:
+            nome, media, maior = max(medias, key=lambda x: x[1])
+            lenta = {'fonte': nome, 'media_ms': media, 'maior_ms': maior}
+    return {'raiox': {'quando': quando, 'nota': rx.get('nota'), 'versao': rx.get('versao'),
                       'achados': [{k: x.get(k) for k in ('titulo', 'impacto', 'comando')} for x in (rx.get('achados') or [])][:30]} if quando else None,
             'travadas': (sec.get('travadas') or {}).get('dados'),
-            'katharos_pesa': {k: sp.get(k) for k in ('ram_mb', 'cpu_pct', 'leitura_ms', 'leitura_maior_ms')} if isinstance(sp, dict) else None,
-            'ritmo_s': (a or {}).get('espera_s') if isinstance(a, dict) else None}
+            'katharos_pesa': dict({k: sp.get(k) for k in ('ram_mb', 'cpu_pct', 'leitura_ms', 'leitura_maior_ms', 'lentas')},
+                                  fonte_mais_lenta=lenta) if isinstance(sp, dict) else None,
+            'ritmo_s': (a or {}).get('espera_s') if isinstance(a, dict) else None,
+            'janela_pesa': _janela_pesa()}
 
 
 def _env_jogos(ctx):

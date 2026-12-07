@@ -71,6 +71,44 @@ public static class ConsumoProprio
     /// <summary>(CPU em % do PC inteiro, RAM em MB, quantos processos). Chamar a cada segundo ou mais.</summary>
     public static (double cpu, double ramMb, int n) Mede()
     {
+        lock (antes) return MedeJa(true);
+    }
+
+    /// <summary>
+    /// Uma medida por minuto com a janela aberta, somada por dia (7 dias) em consumo-janela.json, para o relatório: até a 5.0 ele só
+    /// mostrava o segundo plano. Roda fora da tela (Task.Run); a CPU sai da diferença desde a medida anterior, de quem quer que seja.
+    /// </summary>
+    public static void Anota()
+    {
+        try
+        {
+            (double cpu, double ram, int n) m;
+            lock (antes) m = MedeJa(false);   // fora da tela: não mexe no histórico que o Ao vivo desenha
+            var (cpu, ram, n) = m;
+            if (n == 0 || ram <= 0) return;
+            var arq = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".katharos", "consumo-janela.json");
+            System.Text.Json.Nodes.JsonObject raiz;
+            try { raiz = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(arq)) as System.Text.Json.Nodes.JsonObject ?? new(); }
+            catch { raiz = new(); }
+            var dias = raiz["dias"] as System.Text.Json.Nodes.JsonObject ?? new();
+            raiz["dias"] = dias;
+            string hoje = DateTime.Now.ToString("yyyy-MM-dd");
+            var d = dias[hoje] as System.Text.Json.Nodes.JsonObject ?? new();
+            double G(string k) { try { return d[k]?.GetValue<double>() ?? 0; } catch { return 0; } }
+            d["min"] = G("min") + 1;
+            d["ram_soma"] = Math.Round(G("ram_soma") + ram, 1); d["ram_pico"] = Math.Round(Math.Max(G("ram_pico"), ram), 1);
+            d["cpu_soma"] = Math.Round(G("cpu_soma") + cpu, 2); d["cpu_pico"] = Math.Round(Math.Max(G("cpu_pico"), cpu), 2);
+            dias[hoje] = d;
+            foreach (var velho in dias.Select(kv => kv.Key).OrderByDescending(k => k, StringComparer.Ordinal).Skip(7).ToList()) dias.Remove(velho);
+            var tmp = arq + ".tmp";
+            File.WriteAllText(tmp, raiz.ToJsonString());
+            File.Move(tmp, arq, true);
+        }
+        catch (Exception e) { Registro.Escreve("consumo da janela: " + e.Message); }
+    }
+
+    static (double cpu, double ramMb, int n) MedeJa(bool hist)
+    {
         var agora = DateTime.UtcNow;
         double seg = quando == DateTime.MinValue ? 0 : (agora - quando).TotalSeconds;
         double cpuMs = 0, ram = 0; int qtd = 0;
@@ -100,6 +138,7 @@ public static class ConsumoProprio
         antes.Clear(); foreach (var kv in vistos) antes[kv.Key] = kv.Value;
         quando = agora;
         double cpu = seg > 0 ? Math.Min(100, cpuMs / (seg * 1000 * Environment.ProcessorCount) * 100) : 0;
+        if (!hist) return (cpu, ram, qtd);
         HistCpu.Add(cpu); HistRam.Add(ram);
         if (HistCpu.Count > 300) { HistCpu.RemoveAt(0); HistRam.RemoveAt(0); }
         return (cpu, ram, qtd);

@@ -111,6 +111,18 @@ public class Inicio : Tela
             if (!Servico.Exemplo && DateTime.TryParse(rx.S("quando"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var feito) && (DateTime.Now - feito).TotalDays >= 14)
                 passo = Proximo("Refaça o raio-x", $"O último é de {(int)(DateTime.Now - feito).TotalDays} dias atrás: o PC mudou desde então, e as regras da nota também. 1 a 3 minutos. Só lê.",
                                 Botao("Fazer o raio-x de novo", true, () => Abre("raiox")));
+            // fez o raio-x e parou (relatório KTH-9F7K54: da 4.4.0 à 5.0.2 sem aplicar nada): passado um dia, e sem nada aplicado em 7 dias,
+            // o passo vira a correção do achado mais pesado que o Katharos resolve. A caixa mostra o que muda e como desfazer antes de confirmar.
+            else if (!Servico.Exemplo && DateTime.TryParse(rx.S("quando"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var rxQuando)
+                     && (DateTime.Now - rxQuando).TotalDays >= 1 && NadaAplicado(d?["ultima_mudanca"], 7))
+            {
+                var resolve = achados.Where(a => Rotas.EhArea(a.S("comando")) && a.S("tipo") is not ("leitura" or "info") && !a.B("so_orienta") && a.S("resolvido") == "").ToList();
+                if (resolve.Count > 0)
+                    passo = Proximo(resolve.Count == 1 ? "1 problema do raio-x tem conserto aqui" : $"{resolve.Count} problemas do raio-x têm conserto aqui",
+                                    $"Comece por: {resolve[0].S("titulo")}.",
+                                    "Antes de confirmar, aparece o que vai mudar. Tudo volta pelo Desfazer.",
+                                    Detalhe.Botoes(resolve[0], Abre, "Início", primario: true));
+            }
         }
 
         // I16: quando o motor já concluiu algo, a frase principal e a ação que mais rende vêm dele (com a previsão e como desfazer)
@@ -190,6 +202,11 @@ public class Inicio : Tela
         Monta(cab, versao, AvisoTarefas(), passo, numeros, lista, propostas, secJogos, G(atalhos));
     }
 
+    /// <summary>Nada aplicado (pelo Katharos) nos últimos N dias.</summary>
+    static bool NadaAplicado(JsonNode? ultima, int dias) =>
+        ultima == null || !DateTime.TryParse(ultima.S("quando"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var q)
+        || (DateTime.Now - q).TotalDays >= dias;
+
     Control PrimeirosPassos(bool notebook)
     {
         var p = new StackPanel { Margin = new Avalonia.Thickness(32, 26, 32, 22), Spacing = 4 };
@@ -199,14 +216,14 @@ public class Inicio : Tela
         {
             ("Faça o raio-x", "1 a 3 minutos. Só lê e dá a nota do PC.", "Fazer o raio-x", "raiox:rodar"),
             ("Otimize no modo seguro", "Marque o que quiser. Tudo volta pelo Desfazer.", "Abrir Otimizar", "otimizar"),
-            ("Ligue o acompanhamento (opcional)", "Mede o PC e os jogos e avisa quando algo pesa.", "Ver Ao vivo", "aovivo"),
+            ("Ligue a manutenção sozinha (opcional)", "O Katharos cuida do PC sozinho, uma vez por semana, quando você não está usando.", "Abrir Configurações", "config"),
         };
         for (int i = 0; i < passos.Length; i++)
         {
             var (ti, tx, bo, te) = passos[i];
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("44,*,Auto"), Margin = new Avalonia.Thickness(0, 14, 0, 0) };
             g.Children.Add(T((i + 1).ToString(), "numero", tamanho: 26));
-            var meio = new StackPanel { Spacing = 2, Children = { T(ti, null, Tema.Osso, 16).Com(t => t.FontWeight = Avalonia.Media.FontWeight.SemiBold), T(tx, "rotulo", quebra: true).Com(t => t.MaxWidth = 620) } };
+            var meio = new StackPanel { Spacing = 2, Children = { T(ti, null, Tema.Osso, 16).Com(t => t.FontWeight = Avalonia.Media.FontWeight.SemiBold), T(tx, "rotulo", quebra: true).Com(t => { t.MaxWidth = 620; t.HorizontalAlignment = HorizontalAlignment.Left; }) } };
             Grid.SetColumn(meio, 1); g.Children.Add(meio);
             var b = Botao(bo, i == 0, () => Abre(te)); b.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(b, 2); g.Children.Add(b);
             p.Children.Add(g);
@@ -220,7 +237,7 @@ public class Inicio : Tela
     {
         var meio = new StackPanel { Spacing = 6, Children = { T("Próximo passo", "rotulo"), T(titulo, "forte", tamanho: 21, quebra: true) } };
         if (texto != "") meio.Children.Add(T(texto, "sub", quebra: true).Com(x => { x.MaxWidth = 640; x.HorizontalAlignment = HorizontalAlignment.Left; }));
-        if (!string.IsNullOrWhiteSpace(detalhes)) meio.Children.Add(Detalhes(T(detalhes!, "rotulo", quebra: true).Com(x => x.MaxWidth = 640)));
+        if (!string.IsNullOrWhiteSpace(detalhes)) meio.Children.Add(Detalhes(T(detalhes!, "rotulo", quebra: true).Com(x => { x.MaxWidth = 640; x.HorizontalAlignment = HorizontalAlignment.Left; })));
         var b = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         foreach (var x in botoes.Reverse()) b.Children.Add(x);
         return S(new Katharos.App.Controles.Fileira { Meio = meio, Direita = b, MinMeio = 380, Margin = new Avalonia.Thickness(32, 28) });

@@ -25,8 +25,8 @@ import queue
 import subprocess
 from datetime import datetime, timedelta
 
-VERSAO = '5.0.2'
-DATA_VERSAO = '25 nov 2026'
+VERSAO = '5.1.0'
+DATA_VERSAO = '7 dez 2026'
 
 # ███████████████████████████████████████████████████████████████████████████
 #
@@ -4015,7 +4015,7 @@ def raiox_dados(p, m, d, achados, queixas):
     """O raio-x como dados para o relatório único (tudo o que veio do PC é limpo lá, ao gravar)."""
     saude = d.get('saude') or {}
     return {
-        'nota': nota_pc(achados), 'queixas': list(queixas),
+        'nota': nota_pc(achados), 'queixas': list(queixas), 'versao': VERSAO,
         'achados': [{'titulo': a.titulo, 'impacto': a.impacto, 'evidencia': a.evidencia, 'faz': a.faz, 'comando': a.comando,
                      'categoria': categoria_achado(a.titulo, a.comando, a.queixas)}
                     for a in sorted(achados, key=lambda a: (-a.impacto, a.titulo))],
@@ -16351,7 +16351,7 @@ def api_itens(ctx, p, ev):
     itens ainda faltam conferir ("faltam"), para a janela conferir depois, em segundo plano, uma área por vez.
     Com "conferir": true, confere (modo teste: nada muda) só o que não tem leitura ou tem mais de max_idade_h horas (padrão 24).
     "forcar": ["pacote", ...] joga fora o que está guardado desses pacotes antes (botão "ler de novo", depois de aplicar ou desfazer)."""
-    modo = p.get('modo') or config('modo')
+    modo = p.get('modo') or _modo_padrao(ctx)
     if modo not in MODOS:
         raise ErroApi('pedido_invalido', 'modo: ' + ', '.join(MODOS))
     conferir = bool(p.get('conferir'))
@@ -16436,6 +16436,7 @@ def api_itens(ctx, p, ev):
                 marca_area_conferida(n, its)
     out = [entrada(n, pac, its) for n, pac, its in areas]
     return {'modo': modo, 'modos': list(MODOS), 'areas': out, 'faltam': sum(a['faltam'] for a in out),
+            'gerenciado': _gerenciado_por(ctx),
             'por_modo': {m: sum(a['por_modo'][m] for a in out) for m in MODOS}}
 
 
@@ -16621,9 +16622,23 @@ def por_jogo(ss, comp):
     return sorted(out, key=lambda x: -x['horas'])
 
 
+def _gerenciado_por(ctx):
+    """'domínio, Intune...' se este PC é de empresa ou escola (pelo perfil já lido ou guardado), senão ''. Não lê o PC."""
+    perfil = ctx.perfil or (perfil_guardado()[0] if WINDOWS else None) or {}
+    return (pf(perfil, 'pc.gerenciado_por') or 'domínio, Intune ou conta de trabalho') if pc_gerenciado(perfil) else ''
+
+
+def _modo_padrao(ctx):
+    """O modo da pessoa; num PC de empresa ou escola que nunca escolheu, "seguro" (a TI pode desfazer ou bloquear o resto)."""
+    escolhido = le_json(CASA / 'config.json', {}).get('modo')
+    if escolhido in MODOS:
+        return escolhido
+    return 'seguro' if _gerenciado_por(ctx) else config('modo')
+
+
 @metodo_api('config_ler')
 def api_config_ler(ctx, p, ev):
-    return {k: {'valor': config(k), 'rotulo': DESCR_CONFIG.get(k, (k, ''))[0], 'explica': DESCR_CONFIG.get(k, ('', ''))[1],
+    return {k: {'valor': _modo_padrao(ctx) if k == 'modo' else config(k), 'rotulo': DESCR_CONFIG.get(k, (k, ''))[0], 'explica': DESCR_CONFIG.get(k, ('', ''))[1],
                 'opcoes': list(VALIDOS_CONFIG.get(k, ()))} for k in PADROES}
 
 
@@ -17406,16 +17421,46 @@ def _env_eficiencia(ctx):
     return out
 
 
+def _janela_pesa(dias=7):
+    """O consumo do Katharos com a janela aberta (a janela grava uma medida por minuto, somada por dia): pico e média de 7 dias."""
+    d = le_json(CASA / 'consumo-janela.json', None)
+    if not isinstance(d, dict) or not isinstance(d.get('dias'), dict):
+        return None
+    limite = (datetime.now() - timedelta(days=dias)).strftime('%Y-%m-%d')
+    vs = [v for k, v in d['dias'].items() if isinstance(k, str) and k >= limite and isinstance(v, dict)]
+    try:
+        n = sum(float(v.get('min') or 0) for v in vs)
+        if n <= 0:
+            return None
+        return {'minutos': int(n), 'dias': len(vs),
+                'ram_media_mb': round(sum(float(v.get('ram_soma') or 0) for v in vs) / n, 1),
+                'ram_pico_mb': round(max(float(v.get('ram_pico') or 0) for v in vs), 1),
+                'cpu_media_pct': round(sum(float(v.get('cpu_soma') or 0) for v in vs) / n, 2),
+                'cpu_pico_pct': round(max(float(v.get('cpu_pico') or 0) for v in vs), 2)}
+    except (TypeError, ValueError):
+        return None
+
+
 def _env_saude(ctx):
     quando, rx, _ = _raiox_guardado()
     sec = rel_carrega().get('secoes') or {}
     a = le_json(CASA / 'agora.json', None)
     sp = (a or {}).get('segundo_plano') if isinstance(a, dict) else None
-    return {'raiox': {'quando': quando, 'nota': rx.get('nota'),
+    custo = (sp or {}).get('custo') if isinstance(sp, dict) else None
+    lenta = None
+    if isinstance(custo, dict):
+        medias = [(nome, c.get('media_ms'), c.get('maior_ms')) for nome, c in custo.items()
+                  if isinstance(c, dict) and isinstance(c.get('media_ms'), (int, float))]
+        if medias:
+            nome, media, maior = max(medias, key=lambda x: x[1])
+            lenta = {'fonte': nome, 'media_ms': media, 'maior_ms': maior}
+    return {'raiox': {'quando': quando, 'nota': rx.get('nota'), 'versao': rx.get('versao'),
                       'achados': [{k: x.get(k) for k in ('titulo', 'impacto', 'comando')} for x in (rx.get('achados') or [])][:30]} if quando else None,
             'travadas': (sec.get('travadas') or {}).get('dados'),
-            'katharos_pesa': {k: sp.get(k) for k in ('ram_mb', 'cpu_pct', 'leitura_ms', 'leitura_maior_ms')} if isinstance(sp, dict) else None,
-            'ritmo_s': (a or {}).get('espera_s') if isinstance(a, dict) else None}
+            'katharos_pesa': dict({k: sp.get(k) for k in ('ram_mb', 'cpu_pct', 'leitura_ms', 'leitura_maior_ms', 'lentas')},
+                                  fonte_mais_lenta=lenta) if isinstance(sp, dict) else None,
+            'ritmo_s': (a or {}).get('espera_s') if isinstance(a, dict) else None,
+            'janela_pesa': _janela_pesa()}
 
 
 def _env_jogos(ctx):
@@ -18146,6 +18191,45 @@ def abre_por_clique(cru):
 # ─────────────── novidades de cada versão (gerado do CHANGELOG.md por scripts/novidades.py: não edite) ───────────────
 NOVIDADES = [
  {
+  "versao": "5.1.0",
+  "data": "7 de dezembro de 2026",
+  "resumo": "Mais leve para ler o PC, manutenção sozinha nas Configurações e textos mais simples.",
+  "itens": [
+   {
+    "titulo": "Leitura sem abrir PowerShell",
+    "texto": "conferir o que já está feito no registro e nos serviços agora é feito direto, sem abrir o PowerShell (cada um gastava uns 110 MB e demorava para abrir). Vale para 93 dos 131 itens; os outros continuam como antes. Testado no Windows: o resultado é igual ao de antes, antes e depois de aplicar."
+   },
+   {
+    "titulo": "Manutenção sozinha nas Configurações",
+    "texto": "desligada, semanal ou diária. Com o PC parado e na tomada, apaga temporários, avisa se o disco estiver com defeito e refaz o que uma atualização do Windows desfez. Antes só dava para ligar pelo terminal, e nenhum PC dos relatórios tinha ligado."
+   },
+   {
+    "titulo": "FPS nos jogos",
+    "texto": "o botão \"Liberar\" voltou às Configurações. Ele tinha sumido, e por isso nenhuma sessão de jogo media FPS."
+   },
+   {
+    "titulo": "PC de empresa ou escola",
+    "texto": "o Otimizar avisa que a equipe de TI pode desfazer ou bloquear mudanças, e o modo vem \"seguro\" até você escolher outro."
+   },
+   {
+    "titulo": "Início mais útil",
+    "texto": "com raio-x de 14 dias ou mais, sugere refazer. Se o raio-x achou algo que o Katharos conserta e nada foi aplicado em 7 dias, mostra o conserto do mais pesado, com o que muda antes de confirmar. Nos primeiros passos, o terceiro agora é ligar a manutenção."
+   },
+   {
+    "titulo": "Configurações em palavras simples",
+    "texto": "cada opção tem um nome claro e uma frase curta; o resto fica em \"detalhes\". O texto de \"Avisos na tela\" e \"Medir FPS\" não aparece mais deslocado."
+   },
+   {
+    "titulo": "Segundo plano mais leve em PC lento",
+    "texto": "uma leitura que passa de meio segundo três vezes seguidas (placa de vídeo, memória de vídeo, temperatura) passa a ser feita a cada 30 segundos até melhorar. CPU, memória, disco e rede continuam a cada segundo."
+   },
+   {
+    "titulo": "Relatório",
+    "texto": "o \"antes e depois\" só vai quando as medidas são comparáveis e recentes. Passa a levar a leitura mais lenta do segundo plano, quanto o Katharos gasta com a janela aberta e a versão que fez o raio-x."
+   }
+  ]
+ },
+ {
   "versao": "5.0.2",
   "data": "25 de novembro de 2026",
   "resumo": "Revisão de estabilidade e do que cada modo marca: o modo recomendado não pode piorar o PC.",
@@ -18417,61 +18501,6 @@ NOVIDADES = [
    {
     "titulo": "PC de escola ou empresa",
     "texto": "quando o Windows bloqueia a pasta protegida do Katharos, a mensagem diz isso em vez de \"código 13\"."
-   }
-  ]
- },
- {
-  "versao": "4.3.1",
-  "data": "12 de novembro de 2026",
-  "resumo": "Corrige o que o teste da 4.3.0 mostrou (no PC e nos relatórios enviados) e deixa a janela mais rápida e com menos texto.",
-  "itens": [
-   {
-    "titulo": "Mais rápido",
-    "texto": "o motor atende várias telas ao mesmo tempo. Abrir o Raio-x durante uma conferência não deixa mais a tela vazia, e toda tela mostra \"carregando\" em vez de ficar preta. O raio-x lê as partes do diagnóstico ao mesmo tempo."
-   },
-   {
-    "titulo": "Leituras quase instantâneas",
-    "texto": "as leituras da janela usam um PowerShell que já está aberto, em vez de abrir um novo a cada vez (abrir custava de meio segundo a um segundo e meio). Eles fecham sozinhos depois de um minuto parados. O motor também abre mais rápido: o programa fica guardado já compilado."
-   },
-   {
-    "titulo": "Nota mais justa",
-    "texto": "poucos programas na inicialização não são mais \"grave\"; a tarefa do próprio Katharos não aparece como suspeita; cada tipo de problema tem um teto de pontos; cada achado vai para o grupo certo (driver é saúde, HD é disco). Com um jogo aberto, nada \"em repouso\" (CPU, RAM, disco, temperatura) entra na nota."
-   },
-   {
-    "titulo": "Menos alarme falso",
-    "texto": "tarefa sem assinatura é para conferir, nunca grave; o plano de energia trocado pelo próprio Katharos não vira achado; RAM só é \"quase cheia\" acima de 85 %."
-   },
-   {
-    "titulo": "O que o Windows bloqueia",
-    "texto": "item que o Windows não deixou gravar (como os widgets no Windows 11 25H2) aparece como \"o Windows bloqueia\" e não conta mais como \"vai mudar\"."
-   },
-   {
-    "titulo": "Menos texto",
-    "texto": "cada item mostra o nome e o que ganha; o que perde, a atenção e os detalhes ficam em \"detalhes\" ou com o mouse em cima. Conceitos (serviços, telemetria, memória virtual...) abrem numa janelinha."
-   },
-   {
-    "titulo": "Raio-x por grupos",
-    "texto": "Saúde, Disco, Memória, Inicialização, cada um com quanto tira da nota. As outras telas seguem o mesmo jeito."
-   },
-   {
-    "titulo": "Otimizar",
-    "texto": "o número de mudanças em cada modo, busca, \"Desmarcar tudo\", marcar ou tirar uma área inteira. Trocar de modo não guarda mais as marcas do modo anterior."
-   },
-   {
-    "titulo": "\"Manter alterações?\"",
-    "texto": "espera você voltar ao PC. O tempo para desfazer sozinho (3 minutos) só corre com você presente; antes, uma otimização longa era desfeita enquanto você estava longe."
-   },
-   {
-    "titulo": "Ícone da bandeja",
-    "texto": "um só desenho em todos os estados, com um sinal pequeno no canto (jogando, atenção, pausado)."
-   },
-   {
-    "titulo": "Atualização",
-    "texto": "o segundo plano abre a janela, não o terminal; nenhuma janela de PowerShell aparece."
-   },
-   {
-    "titulo": "",
-    "texto": "Corrigidos: \"Aplicar esta correção\" dava erro ao abrir em alguns casos; esvaziar a Lixeira com mais de 2 GB dava erro."
    }
   ]
  }

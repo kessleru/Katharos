@@ -68,6 +68,7 @@ public partial class Janela : Window
         Atualizacao.Pergunta += v => Dispatcher.UIThread.Post(() => PerguntaAtualizacao(v));
         new DispatcherTimer(TimeSpan.FromMinutes(1), DispatcherPriority.Background, async (_, _) =>
         {
+            if (!Servico.Exemplo && OperatingSystem.IsWindows()) _ = Task.Run(ConsumoProprio.Anota);
             if (Atualizacao.Ocupado || Conferencia.Rodando) return;
             await Servico.FechaSeParado(WindowState == WindowState.Minimized || !IsVisible);
         }).Start();

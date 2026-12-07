@@ -45,14 +45,14 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Katharos: abre o otimizador e acompanha o PC em segundo plano")]
 [assembly: AssemblyCompany("Katharos, código aberto (github.com/kessleru/Katharos)")]
 [assembly: AssemblyCopyright("Licença MIT")]
-[assembly: AssemblyVersion("5.0.2.0")]
-[assembly: AssemblyFileVersion("5.0.2.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 
 namespace KatharosApp
 {
     static class K
     {
-        public const string VERSAO = "5.0.2";
+        public const string VERSAO = "5.1.0";
         public const string MUTEX = "Local\\KatharosSegundoPlano";
         public const string EV_SAIR = "Local\\KatharosSegundoPlanoSair";
         public const string EV_MOSTRAR = "Local\\KatharosSegundoPlanoMostrar";
@@ -529,11 +529,32 @@ namespace KatharosApp
         long t;
         int n;
         public void Comeca() { if (++n == 4) Fontes.Clear(); t = sw.ElapsedTicks; }   // as 3 primeiras leituras (carregando) não contam
-        public void Marca(string nome)
+        public bool Aquecendo { get { return n < 4; } }
+        public double Marca(string nome)
         {
             long a = sw.ElapsedTicks; double ms = (a - t) * 1000.0 / Stopwatch.Frequency; t = a;
             double[] f; if (!Fontes.TryGetValue(nome, out f)) { f = new double[3]; Fontes[nome] = f; }
             f[0]++; f[1] += ms; f[2] = Math.Max(f[2] * 0.999, ms);
+            return ms;
+        }
+
+        // Fonte lenta (relatórios 67C68B e KCXZ9S: leitura de 665 ms em média, picos de 7 s): a que passar de 500 ms em 3 leituras
+        // seguidas é lida a cada 30 s, guardando o último valor, até uma leitura voltar a menos de 500 ms. Só as fontes pesadas e que
+        // mudam devagar entram (placa de vídeo, memória de vídeo, zona térmica); CPU, RAM, disco e rede seguem a cada leitura.
+        readonly Dictionary<string, int> seguidas = new Dictionary<string, int>();
+        public readonly Dictionary<string, DateTime> Lentas = new Dictionary<string, DateTime>();
+        public bool Vez(string nome, DateTime agora) { DateTime p; return !Lentas.TryGetValue(nome, out p) || agora >= p; }
+        public void Confere(string nome, double ms, DateTime agora)
+        {
+            if (Aquecendo) return;
+            int k; seguidas.TryGetValue(nome, out k);
+            k = ms > 500 ? k + 1 : 0; seguidas[nome] = k;
+            if (k >= 3)
+            {
+                if (!Lentas.ContainsKey(nome)) Log.Escreve("leitura de " + nome + " lenta (" + Math.Round(ms) + " ms): lida a cada 30 s até melhorar");
+                Lentas[nome] = agora.AddSeconds(30);
+            }
+            else if (k == 0 && Lentas.Remove(nome)) Log.Escreve("leitura de " + nome + " voltou ao normal");
         }
         public Dictionary<string, object> Json()
         {
@@ -790,6 +811,8 @@ namespace KatharosApp
             return max > 256 * 1024.0 * 1024 ? (double?)(max / 1073741824.0) : null;
         }
 
+        double? gUso, vUso, zCpu; double gTop; int gTopPid;   // o último valor das fontes lentas (lidas a cada 30 s)
+
         public Amostra Le(Config cfg, bool emJogo)
         {
             var a = new Amostra { Quando = DateTime.Now };
@@ -834,6 +857,9 @@ namespace KatharosApp
 
             Custo.Marca("rede");
             // placa de vídeo: uso = o motor mais ocupado (soma dos processos em cada motor), como o Gerenciador de Tarefas
+            if (Custo.Vez("gpu", agora))
+            {
+            gUso = null; gTop = 0; gTopPid = 0;
             var g = gpuMotor.Le("Utilization Percentage");
             if (g.ContainsKey("Utilization Percentage") && g["Utilization Percentage"].Count > 0)
             {
@@ -853,19 +879,24 @@ namespace KatharosApp
                     }
                 }
                 double max = 0; foreach (var v in porMotor.Values) if (v > max) max = v;
-                a.Gpu = Math.Min(100, max);
-                foreach (var kv in por3d) if (kv.Value > a.TopGpu) { a.TopGpu = Math.Min(100, kv.Value); a.TopGpuPid = kv.Key; }
+                gUso = Math.Min(100, max);
+                foreach (var kv in por3d) if (kv.Value > gTop) { gTop = Math.Min(100, kv.Value); gTopPid = kv.Key; }
             }
-            Custo.Marca("gpu");
+            Custo.Confere("gpu", Custo.Marca("gpu"), agora);
+            }
+            a.Gpu = gUso; a.TopGpu = gTop; a.TopGpuPid = gTopPid;
+            if (Custo.Vez("vram", agora))
+            {
+            vUso = null;
             var gm = gpuMem.Le("Dedicated Usage");
             if (gm.ContainsKey("Dedicated Usage") && gm["Dedicated Usage"].Count > 0)
             {
                 double max = 0; foreach (var v in gm["Dedicated Usage"].Values) if (v > max) max = v;
-                a.VramGb = max / 1073741824.0;
-                a.VramTotalGb = vramTotal;
+                vUso = max / 1073741824.0;
             }
-
-            Custo.Marca("vram");
+            Custo.Confere("vram", Custo.Marca("vram"), agora);
+            }
+            if (vUso.HasValue) { a.VramGb = vUso; a.VramTotalGb = vramTotal; }
             // temperatura: do mais certo para o mais pobre, e diz de onde veio
             if (lhmExiste && agora >= proxLhm && !pesada) { pesada = Espacar; proxLhm = agora.AddSeconds(3); LeLhm(); Custo.Marca("temperatura LibreHardwareMonitor"); }
             if (d3dExiste && agora >= proxD3d) { proxD3d = agora.AddSeconds(2); d3dGpu = Nat.TemperaturaGpu(); if (!d3dGpu.HasValue) { d3dExiste = false; } }
@@ -878,8 +909,10 @@ namespace KatharosApp
             else if (d3dGpu.HasValue) { a.TempGpu = d3dGpu; a.TempGpuFonte = "driver de vídeo"; }
             else if (smiExiste && !emJogo && agora >= proxSmi && !pesada) { pesada = Espacar; proxSmi = agora.AddSeconds(15); LeSmi(); Custo.Marca("temperatura nvidia-smi"); }
             if (!a.TempGpu.HasValue && smiGpu.HasValue) { a.TempGpu = smiGpu; a.TempGpuFonte = "nvidia-smi"; }
-            if (!a.TempCpu.HasValue)
+            if (!a.TempCpu.HasValue && !Custo.Vez("zona térmica", agora)) { if (zCpu.HasValue) { a.TempCpu = zCpu; a.TempCpuFonte = "zona térmica"; } }
+            else if (!a.TempCpu.HasValue)
             {
+                zCpu = null;
                 var z = zona.Le("High Precision Temperature", "Temperature");
                 double best = -1;
                 foreach (var nomeC in new[] { "High Precision Temperature", "Temperature" })
@@ -894,9 +927,9 @@ namespace KatharosApp
                     }
                     if (best > 0) break;
                 }
-                if (best > 0) { a.TempCpu = Math.Round(best, 0); a.TempCpuFonte = "zona térmica"; }
+                if (best > 0) { a.TempCpu = Math.Round(best, 0); a.TempCpuFonte = "zona térmica"; zCpu = a.TempCpu; }
+                Custo.Confere("zona térmica", Custo.Marca("temperatura (zona térmica)"), agora);
             }
-            Custo.Marca("temperatura (zona térmica)");
             if (agora >= proxUltima && !pesada) { pesada = Espacar; proxUltima = agora.AddSeconds(60); LeUltima(); Custo.Marca("temperatura do Katharos"); }
             if (!a.TempCpu.HasValue && ultCpu.HasValue) { a.TempCpu = ultCpu; a.TempCpuFonte = "leitura das " + ultQuando; }
             if (!a.TempGpu.HasValue && ultGpu.HasValue) { a.TempGpu = ultGpu; a.TempGpuFonte = "leitura das " + ultQuando; }
@@ -1855,6 +1888,8 @@ namespace KatharosApp
             p["ram_mb"] = Math.Round(EuRamMb, 1); p["cpu_pct"] = Math.Round(EuCpuPct, 2); p["desde"] = K.Iso(Desde);
             p["leitura_ms"] = Math.Round(PassoMedioMs, 1); p["leitura_maior_ms"] = Math.Round(PassoMaiorMs, 1);
             p["custo"] = leitor.Custo.Json();
+            var lentas = new List<object>(); foreach (var k in leitor.Custo.Lentas.Keys) lentas.Add(k);
+            p["lentas"] = lentas;
             d["segundo_plano"] = p;
             if (Cfg.EnergiaAuto)
             {

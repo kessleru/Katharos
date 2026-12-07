@@ -99,7 +99,7 @@ public class Jogos : Tela
             s.D("temp_cpu_max") is double a ? $"CPU {Num(a)} °C" : null, s.D("temp_gpu_max") is double b ? $"placa de vídeo {Num(b)} °C" : null }.Where(x => x != null)));
         if (s.D("desempenho_min") is double dm) l.Add($"Clock mais baixo com o processador ocupado: {Num(dm)} % do normal");
         if (s.D("fps_med") is double) l.Add($"FPS: médio {Num(s.D("fps_med"))}, 1% mais lento {Num(s.D("fps_1low"))}");
-        else l.Add("FPS: não medido (o PresentMon não estava rodando)");
+        else l.Add("FPS: não medido (o medidor de FPS não estava ligado)");
         if (s["tempo_no_limite"] is JsonObject t)
         {
             var partes = t.Select(kv => (k: kv.Key, v: kv.Value?.GetValue<double>() ?? 0)).Where(x => x.v > 0).OrderByDescending(x => x.v)
@@ -340,8 +340,8 @@ public class Configuracoes : Tela
             ops.Children.Add(Botao("Liberar", true, async () => await LiberaFps()));
         }
         // os botões já dizem as opções: a linha leva só uma frase curta; o texto inteiro do motor (o mesmo do terminal) fica no mouse
-        var linha = Linha(Maiuscula(c.S("rotulo")), explica, null, ops);
-        if (c.S("explica") != "") { ToolTip.SetTip(linha, Maiuscula(c.S("explica"))); ToolTip.SetShowDelay(linha, 700); }
+        // o nome e a frase da janela, simples; o resto em "detalhes" (o texto do terminal tinha termos como "1% low" e "PresentMon")
+        var linha = Linha(NomeJanela.GetValueOrDefault(k) ?? Maiuscula(c.S("rotulo")), explica, null, ops, detalhes: ExplicaMais.GetValueOrDefault(k));
         lista.Children.Add(linha);
     }
 
@@ -370,7 +370,8 @@ public class Configuracoes : Tela
                 await Recarrega();
             }));
         string quando = m.S("ultima") != "" ? $" Rodou {Quando(m.S("ultima"))}." : "";
-        var linha = Linha("Manutenção sozinha", "Com o PC parado e na tomada: limpeza leve, avisa se o disco estiver falhando e reaplica o que uma atualização do Windows desfez." + quando, null, ops);
+        var linha = Linha("Manutenção sozinha", "O Katharos cuida do PC sozinho quando você não está usando." + quando, null, ops,
+                          detalhes: "Roda com o PC parado e na tomada. Apaga arquivos temporários, avisa se o disco estiver com defeito e refaz os ajustes que uma atualização do Windows desfez. Pede permissão de administrador uma vez, ao ligar.");
         lista.Children.Add(linha);
     }
 
@@ -385,7 +386,7 @@ public class Configuracoes : Tela
             bool ok = r.B("liberado");
             fpsLiberado = ok;
             j.MostraCaixa(Janela.Caixa(ok ? "Liberada" : "Não liberou",
-                T(ok ? "Saia e entre de novo na sua conta do Windows (ou reinicie). Depois disso, as sessões de jogo passam a ter FPS, 1% low e travadas."
+                T(ok ? "Saia e entre de novo na sua conta do Windows (ou reinicie). Depois disso, o Katharos passa a medir o FPS e as travadas dos seus jogos."
                      : "O Windows não pôs a sua conta no grupo. Em PC de empresa ou escola, uma política pode impedir.", "sub", quebra: true),
                 Botao("Fechar", true, () => { j.FechaCaixa(); _ = Recarrega(); })), true);
         }
@@ -393,23 +394,55 @@ public class Configuracoes : Tela
         finally { Trabalho.Termina(); }
     }
 
+    /// <summary>O nome de cada opção na janela (o do motor é o do terminal, com termos técnicos).</summary>
+    static readonly Dictionary<string, string> NomeJanela = new()
+    {
+        ["modo"] = "Modo padrão",
+        ["confirmar"] = "Perguntar se ficou tudo bem",
+        ["abrir-com-windows"] = "Abrir junto com o Windows",
+        ["relatorio-automatico"] = "Relatório automático",
+        ["tempo-real"] = "Frequência das medidas",
+        ["avisos"] = "Avisos na tela",
+        ["coleta-em-jogo"] = "Medir enquanto você joga",
+        ["fps"] = "Medir FPS nos jogos",
+        ["atualizacoes"] = "Versão nova do Katharos",
+        ["canal"] = "Tipo de versão",
+        ["animacoes"] = "Animações",
+        ["avisos-intervalo"] = "Horas antes de repetir um aviso",
+        ["avisos-no-jogo"] = "Avisos durante o jogo",
+        ["resumo-diario"] = "Um resumo por dia",
+    };
+
+    /// <summary>Uma frase curta à vista, em palavras simples. O que não cabe nela fica em ExplicaMais, atrás de "detalhes".</summary>
     static readonly Dictionary<string, string?> ExplicaCurta = new()
     {
-        ["modo"] = "O que vem marcado em cada tela.",
-        ["abrir-com-windows"] = "Ao ligar o PC, confere a versão nova e abre a janela.",
-        ["relatorio-automatico"] = "Uma vez por semana, sem nome, PC ou arquivos.",
-        ["confirmar"] = "Depois de mudar, pergunta se ficou tudo bem.",
-        ["tempo-real"] = "Segundos entre uma leitura e outra.",
-        ["avisos"] = "Notificação quando algo fica no limite.",
-        ["coleta-em-jogo"] = null,
-        ["atualizacoes"] = null,
-        ["canal"] = "Prévia recebe as versões de teste antes.",
-        ["avisos-intervalo"] = "Calor grave avisa sempre.",
-        ["avisos-no-jogo"] = null,
-        ["resumo-diario"] = null,
-        ["energia-automatica"] = "No notebook: troca o plano na tomada e na bateria.",
-        ["fps"] = "FPS, 1% mais lento e travadas nos jogos.",
-        ["animacoes"] = null,
+        ["modo"] = "Quanta coisa já vem marcada para mudar em cada tela.",
+        ["abrir-com-windows"] = "Ao ligar o PC, o Katharos abre sozinho e procura versão nova.",
+        ["relatorio-automatico"] = "Manda um relatório por semana para melhorar o Katharos. Sem seu nome nem seus arquivos.",
+        ["confirmar"] = "Depois de uma mudança mais arriscada, pergunta se o PC ficou bem.",
+        ["tempo-real"] = "De quantos em quantos segundos o Katharos olha o PC.",
+        ["avisos"] = "Avisa quando o PC esquenta demais, a memória enche ou o processador perde velocidade.",
+        ["coleta-em-jogo"] = "Se o Katharos continua medindo o PC enquanto um jogo está aberto.",
+        ["atualizacoes"] = "O que fazer quando sair uma versão nova.",
+        ["canal"] = "A prévia recebe as novidades antes, mas pode ter defeitos.",
+        ["avisos-intervalo"] = "Espera esse tempo antes de mostrar o mesmo aviso de novo.",
+        ["avisos-no-jogo"] = "Quais avisos aparecem com um jogo aberto.",
+        ["resumo-diario"] = "Junta tudo num aviso só por dia, em vez de vários soltos.",
+        ["energia-automatica"] = "No notebook: troca o plano de energia na tomada e na bateria.",
+        ["fps"] = "Conta quantos quadros por segundo o jogo mostra e quando ele trava.",
+        ["animacoes"] = "Movimentos curtos ao trocar de tela.",
+    };
+
+    static readonly Dictionary<string, string> ExplicaMais = new()
+    {
+        ["modo"] = "Seguro: só o que ninguém usa (telemetria, anúncios, lixo). Equilibrado: o seguro e mais o que quase ninguém usa. Extremo: tudo o que ajuda, e cada item diz o que você perde. Você sempre pode marcar e desmarcar item por item.",
+        ["confirmar"] = "Risco: só pergunta depois de mudar serviços, jogos, energia, disco ou visual. Se você não responder, o Katharos desfaz sozinho (serve para quando a tela fica preta ou algo trava). Sempre: pergunta depois de toda mudança. Nunca: não pergunta.",
+        ["relatorio-automatico"] = "O relatório leva números do PC (nota, temperatura, o que foi aplicado e erros do Katharos). Não leva nome, conta, arquivos nem o nome do PC. Dá para ver tudo antes na tela Enviar relatório.",
+        ["tempo-real"] = "1 segundo deixa o Ao vivo fluido e custa quase nada (menos de 0,2 % do processador). Em PC muito fraco, 5 ou 10 aliviam um pouco.",
+        ["coleta-em-jogo"] = "Segura: continua medindo como o Gerenciador de Tarefas, sem tocar no jogo (não mexe com anti-cheat). Pausar: não mede nada enquanto houver jogo aberto.",
+        ["fps"] = "O Windows só deixa medir isso para quem está no grupo de desempenho. A permissão é pedida uma vez e vale depois de sair e entrar na conta.",
+        ["atualizacoes"] = "Avisar: baixa a versão nova e pergunta antes de reiniciar. Automático: troca sozinho quando você fechar o Katharos. Nunca: não procura versão nova.",
+        ["avisos-no-jogo"] = "Só o grave: só calor perigoso. Nunca: nenhum aviso com jogo aberto. Todos: os mesmos de fora do jogo.",
     };
 
     async Task Exporta()

@@ -501,7 +501,7 @@ def api_itens(ctx, p, ev):
     itens ainda faltam conferir ("faltam"), para a janela conferir depois, em segundo plano, uma área por vez.
     Com "conferir": true, confere (modo teste: nada muda) só o que não tem leitura ou tem mais de max_idade_h horas (padrão 24).
     "forcar": ["pacote", ...] joga fora o que está guardado desses pacotes antes (botão "ler de novo", depois de aplicar ou desfazer)."""
-    modo = p.get('modo') or config('modo')
+    modo = p.get('modo') or _modo_padrao(ctx)
     if modo not in MODOS:
         raise ErroApi('pedido_invalido', 'modo: ' + ', '.join(MODOS))
     conferir = bool(p.get('conferir'))
@@ -586,6 +586,7 @@ def api_itens(ctx, p, ev):
                 marca_area_conferida(n, its)
     out = [entrada(n, pac, its) for n, pac, its in areas]
     return {'modo': modo, 'modos': list(MODOS), 'areas': out, 'faltam': sum(a['faltam'] for a in out),
+            'gerenciado': _gerenciado_por(ctx),
             'por_modo': {m: sum(a['por_modo'][m] for a in out) for m in MODOS}}
 
 
@@ -771,9 +772,23 @@ def por_jogo(ss, comp):
     return sorted(out, key=lambda x: -x['horas'])
 
 
+def _gerenciado_por(ctx):
+    """'domínio, Intune...' se este PC é de empresa ou escola (pelo perfil já lido ou guardado), senão ''. Não lê o PC."""
+    perfil = ctx.perfil or (perfil_guardado()[0] if WINDOWS else None) or {}
+    return (pf(perfil, 'pc.gerenciado_por') or 'domínio, Intune ou conta de trabalho') if pc_gerenciado(perfil) else ''
+
+
+def _modo_padrao(ctx):
+    """O modo da pessoa; num PC de empresa ou escola que nunca escolheu, "seguro" (a TI pode desfazer ou bloquear o resto)."""
+    escolhido = le_json(CASA / 'config.json', {}).get('modo')
+    if escolhido in MODOS:
+        return escolhido
+    return 'seguro' if _gerenciado_por(ctx) else config('modo')
+
+
 @metodo_api('config_ler')
 def api_config_ler(ctx, p, ev):
-    return {k: {'valor': config(k), 'rotulo': DESCR_CONFIG.get(k, (k, ''))[0], 'explica': DESCR_CONFIG.get(k, ('', ''))[1],
+    return {k: {'valor': _modo_padrao(ctx) if k == 'modo' else config(k), 'rotulo': DESCR_CONFIG.get(k, (k, ''))[0], 'explica': DESCR_CONFIG.get(k, ('', ''))[1],
                 'opcoes': list(VALIDOS_CONFIG.get(k, ()))} for k in PADROES}
 
 
