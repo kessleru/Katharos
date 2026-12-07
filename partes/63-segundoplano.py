@@ -45,7 +45,7 @@ SP_MUTEX = 'Local\\KatharosSegundoPlano'
 SP_EV_SAIR = 'Local\\KatharosSegundoPlanoSair'
 RUN_CHAVE = r'Software\Microsoft\Windows\CurrentVersion\Run'
 TAREFA_ABRE_SP = 'Katharos - abrir segundo plano'
-NOMES_LIMITE = {'gpu': 'placa de vídeo no limite', 'cpu': 'CPU segurando o jogo', 'freio': 'CPU abaixo da velocidade', 'ram': 'RAM cheia',
+NOMES_LIMITE = {'gpu': 'placa de vídeo no limite', 'cpu': 'processador no limite', 'freio': 'CPU abaixo da velocidade', 'ram': 'RAM cheia',
                 'vram': 'memória de vídeo cheia', 'disco': 'disco ocupado', 'calor': 'calor', 'equilibrado': 'nada no limite'}
 
 
@@ -603,7 +603,7 @@ def liga_fps(ctx, args):
             salva_config('fps', 'nao')
             escreve_config_sp()
         return 0
-    t.paragrafo('Para medir o FPS de verdade (média, 1% low e travadas) durante os jogos, o Katharos usa o PresentMon, da Intel: ele lê '
+    t.paragrafo('Para medir o FPS de verdade (média, 1% low e engasgos) durante os jogos, o Katharos usa o PresentMon, da Intel: ele lê '
                 'os eventos de quadro que o próprio Windows registra, como o FrameView da NVIDIA e o CapFrameX. Não abre, não lê e não muda '
                 'nada no jogo. O Windows só deixa isso para quem está no grupo "Usuários de log de desempenho". O Katharos põe o seu '
                 'usuário nesse grupo (vale depois de sair e entrar na conta) e tira de volta quando você desligar.', 2, 'sub')
@@ -811,7 +811,7 @@ def ferramenta_aovivo(ctx, args):
                   f'  disco {br(a.get("disco"), 0):>4} %   rede ↓ {br((a.get("rede_baixa_mbs") or 0) * 8, 1)} Mb/s ↑ {br((a.get("rede_sobe_mbs") or 0) * 8, 1)} Mb/s',
                   ('  jogo  ' + f'{j.get("nome")} há {br(j.get("min"), 0)} min · limite: {NOMES_LIMITE.get(j.get("principal"), j.get("principal"))}') if j else '  jogo  nenhum aberto']
             if j and j.get('fps') is not None:
-                ls.append(f'  fps   {br(j.get("fps"), 0):>4}     média {br(j.get("fps_med"), 0)} · 1% low {br(j.get("fps_1low"), 0)} · travadas/min {br(j.get("travadas_por_min"), 1)}')
+                ls.append(f'  fps   {br(j.get("fps"), 0):>4}     média {br(j.get("fps_med"), 0)} · 1% low {br(j.get("fps_1low"), 0)} · engasgos/min {br(j.get("travadas_por_min"), 1)}')
             elif j and j.get('fps_estado') == 'sem permissão':
                 ls.append('  fps   não liberado: katharos segundo-plano, opção f')
             for c in (a.get('conclusoes') or [])[:2]:

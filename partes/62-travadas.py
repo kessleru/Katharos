@@ -113,7 +113,7 @@ def ferramenta_travadas(ctx, args):
     if d.get('sem_endereco') and d['sem_endereco'] > 0.5 * d['eventos']:
         t.aviso('Este Windows escondeu o endereço de boa parte dos drivers: o resultado está incompleto.')
     if not culpados:
-        t.ok(f'Nenhum driver passou de 1 ms em {br(d["eventos"], 0)} eventos medidos. As travadas, se existirem, não vêm de driver.')
+        t.ok(f'Nenhum driver passou de 1 ms em {br(d["eventos"], 0)} eventos medidos. Os engasgos, se existirem, não vêm de driver.')
         return 0
     for c in culpados:
         t.titulo(f'{c["o_que"]} ({c["driver"]})')

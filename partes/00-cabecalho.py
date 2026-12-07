@@ -25,7 +25,7 @@ import queue
 import subprocess
 from datetime import datetime, timedelta
 
-VERSAO = '5.1.0'
+VERSAO = '5.1.1'
 DATA_VERSAO = '7 dez 2026'
 
 # ███████████████████████████████████████████████████████████████████████████

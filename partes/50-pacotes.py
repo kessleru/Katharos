@@ -411,7 +411,7 @@ def itens_ia(ctx):
                 R(ADV, 'ShowCopilotButton', 0),
                 R('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked', '{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}', '', 'String'))),
         Item('copilot-app', 'remover o app Copilot', 'Desinstala o app Copilot (da Loja e, se houver, a versão Win32 pelo desinstalador dele).',
-             'menos espaço e processos', 'perde o app (volta só reinstalando pela Loja)', 0, r'''
+             'mais espaço e menos processos', 'perde o app (volta só reinstalando pela Loja)', 0, r'''
 foreach ($__n in 'Microsoft.Copilot','Microsoft.Windows.Ai.Copilot.Provider') {
   foreach ($x in @(Get-AppxPackage -AllUsers -Name $__n -ErrorAction SilentlyContinue | Where-Object { -not $_.NonRemovable })) { if ($TESTE) { Plano ('remover ' + $__n) } else { try { Remove-AppxPackage -Package $x.PackageFullName -AllUsers -ErrorAction Stop; $script:MUDOU++ } catch { Aviso ($__n + ': ' + $_.Exception.Message) } } }
 }
@@ -691,13 +691,13 @@ def itens_servicos(ctx):
              nota='WSL/Hyper-V/Docker: SharedAccess fica' if tem.get('wsl') or tem.get('hyperv') or tem.get('docker') else ''),
         Item('controle-pais', 'controle dos pais', 'WpcMonSvc (Family Safety).', 'um serviço a menos', 'controle dos pais da conta Microsoft para', 2,
              SVC(['WpcMonSvc'])),
-        Item('atualizadores', 'atualizadores em manual', 'Google, Edge, Brave, Firefox, Adobe e Office deixam de ficar rodando o tempo todo. '
+        Item('atualizadores', 'atualizadores só quando precisar', 'Google, Edge, Brave, Firefox, Adobe e Office deixam de ficar rodando o tempo todo. '
              'Eles continuam se atualizando pelas próprias tarefas agendadas.', 'menos serviços parados gastando RAM',
              'atualizações desses programas podem chegar um pouco depois', 2, SVC(ATUALIZADORES_SVC, 'demand', parar=False)),
         Item('fabricante', 'serviços e tarefas de fabricante', 'Assistentes de suporte e telemetria em manual (SupportAssist, TechHub, '
              'Dell Client Management, HP Touchpoint/Insights, Killer Analytics, Intel Energy Server, telemetria NVIDIA) e tarefas que '
              'ficam falhando ou repetindo (Killer Startup Task, NVIDIA, Dell, HP). Dell Update/Command Update ficam.',
-             'menos CPU e WMI parados', 'diagnóstico do fabricante só quando você abrir', 2, FABRICANTE_SVC_PS),
+             'menos programas do fabricante rodando sem uso', 'diagnóstico do fabricante só quando você abrir', 2, FABRICANTE_SVC_PS),
         Item('nahimic', 'Nahimic e efeitos de áudio do fabricante', 'NahimicService e as tarefas dele em manual.', 'menos CPU',
              'os efeitos do Nahimic (surround virtual) param; o som continua normal', 3,
              RR("foreach ($s in @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^Nahimic' })) { Set-Servico $s.Name 'demand' -Parar | Out-Null }",
@@ -953,7 +953,7 @@ def itens_visual(ctx):
              'um programa com trabalho não salvo é fechado sem perguntar, e o que não foi salvo se perde', 0,
              RR(R(d, 'AutoEndTasks', '1', 'String'), R(d, 'HungAppTimeout', '2000', 'String'))),
         Item('atalhos-rapidos', 'atalhos quebrados sem busca demorada', 'Quando um atalho aponta para algo que sumiu, o Windows não '
-             'vasculha o disco e a rede atrás dele, e não pergunta na internet com qual programa abrir um arquivo.', 'sem travadas de vários segundos',
+             'vasculha o disco e a rede atrás dele, e não pergunta na internet com qual programa abrir um arquivo.', 'sem travamentos de vários segundos',
              'atalho de arquivo movido não se conserta sozinho', 3,
              RR(*(R('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer', n, 1) for n in
                   ('LinkResolveIgnoreLinkInfo', 'NoResolveSearch', 'NoResolveTrack', 'NoInternetOpenWith')))),
@@ -1001,7 +1001,7 @@ def itens_jogos(ctx):
 }'''
     itens = [
         Item('modo-jogo', 'Modo de Jogo ligado', 'O Windows segura atualizações e tarefas de fundo enquanto um jogo está aberto.',
-             'pequeno: segura atualizações e avisos durante o jogo', 'nenhum', 1,
+             'pequeno: adia atualizações e avisos durante o jogo', 'nenhum', 1,
              RR(R('HKCU:\\Software\\Microsoft\\GameBar', 'AutoGameModeEnabled', 1), R('HKCU:\\Software\\Microsoft\\GameBar', 'AllowAutoGameMode', 1))),
         Item('gamedvr', 'Game DVR e captura em segundo plano', 'Desliga a gravação contínua do Xbox Game Bar (ela grava os últimos '
              'minutos o tempo todo).', 'pequeno em PC forte; mais perceptível em PC fraco', 'Win+Alt+G e gravação pela Game Bar param', 2,
@@ -1019,7 +1019,7 @@ foreach ($__p in ("$__a" -split ';')) { if ($__p -match '^\s*([^=]+?)\s*=\s*(.*)
 $__d['SwapEffectUpgradeEnable'] = '1'; $__d['VRROptimizeEnable'] = '1'
 $__n = ((@($__d.GetEnumerator() | ForEach-Object { $_.Key + '=' + $_.Value })) -join ';') + ';'
 Set-Valor $__k 'DirectXUserGlobalSettings' $__n 'String' 'otimizações de jogos em janela e de VRR' | Out-Null""") if pf(p, 'so.win11') else None,
-        Item('mmcss', 'agendador multimídia: menos CPU reservada ao fundo', 'Baixa a reserva de CPU para tarefas de fundo de 20% para 10% '
+        Item('mmcss', 'agendador multimídia: menos processador reservado ao fundo', 'Baixa a reserva de CPU para tarefas de fundo de 20% para 10% '
              '(SystemResponsiveness) e põe a tarefa "Games" em categoria High. Medições não viram jogo nenhum usar essa tarefa: o que '
              'pode valer é só a reserva menor. "GPU Priority" e "SFIO Priority" não são usados e não são tocados.',
              'pequeno e raramente medido; só em jogo que usa o agendador multimídia', 'tarefas de fundo ficam com menos CPU enquanto joga', 3,
@@ -1132,8 +1132,8 @@ def itens_energia(ctx):
         Item('usb', 'sem suspensão seletiva de USB na tomada', 'O Windows para de desligar portas USB para economizar.',
              'evita mouse, teclado e headset desconectando ou com atraso', 'gasto mínimo de energia', 3 if nb else 2,
              f"Set-Energia 'SCHEME_CURRENT' {usb.split()[0]} {usb.split()[1]} 0 $null 'USB sem suspensao na tomada' | Out-Null; if (-not $TESTE) {{ powercfg /setactive SCHEME_CURRENT | Out-Null }}"),
-        Item('cpu-100', 'clock sempre no máximo na tomada', 'Estado mínimo do processador em 100% na tomada.',
-             'zero atraso para subir o clock', 'mais calor e consumo o tempo todo', 0 if nb else 3,
+        Item('cpu-100', 'processador sempre na velocidade máxima na tomada', 'Estado mínimo do processador em 100% na tomada.',
+             'sem atraso para o processador acelerar', 'mais calor e consumo o tempo todo', 0 if nb else 3,
              "Set-Energia 'SCHEME_CURRENT' 'SUB_PROCESSOR' 'PROCTHROTTLEMIN' 100 $null 'CPU minima 100% na tomada' | Out-Null; if (-not $TESTE) { powercfg /setactive SCHEME_CURRENT | Out-Null }"),
         Item('aspm', 'PCIe sem economia na tomada', 'Placa de vídeo e SSD NVMe ficam sempre em potência total (ASPM desligado).',
              'pequeno; evita atrasos ao acordar dispositivos', 'mais consumo', 0 if nb else 3,
@@ -1217,7 +1217,7 @@ if ($__m.ScanAvgCPULoadFactor -ne 20 -or -not $__m.EnableLowCpuPriority) {
              R(f'{HKLM_POL}\\DeliveryOptimization', 'DODownloadMode', 0)),
         Item('tarefas', 'tarefas de manutenção inúteis', 'WinSAT (nota de desempenho), Autochk Proxy, StartupAppTask, Storage Spaces, '
              'Pastas de Trabalho' + ('' if pf(p, 'tem.historico_arquivos') else ' e Histórico de Arquivos') + '.',
-             'menos leitura de disco ociosa', 'nenhum', 2, TAREFAS(tarefas)),
+             'menos leitura de disco com o PC parado', 'nenhum', 2, TAREFAS(tarefas)),
         Item('lastaccess', 'NTFS sem gravar "último acesso"', 'O Windows para de gravar a data de cada leitura de arquivo.',
              'menos escrita em disco', 'programas de backup que dependem dessa data (raros) se confundem', 2, r'''
 $__q = (fsutil behavior query disablelastaccess | Out-String)
@@ -1255,7 +1255,7 @@ if ($__q -match '(?m)^\s*(?:NTFS\s+)?DisableDeleteNotify\s*=\s*1') { if ($TESTE)
 $__c = Get-CimInstance Win32_ComputerSystem
 if (-not $__c.AutomaticManagedPagefile) { if ($TESTE) { Plano 'memoria virtual automatica' } else { Guarda-Desfazer 'pagefile' '$c = Get-CimInstance Win32_ComputerSystem; Set-CimInstance -InputObject $c -Property @{ AutomaticManagedPagefile = $false }'; Set-CimInstance -InputObject $__c -Property @{ AutomaticManagedPagefile = $true }; $script:MUDOU++ } }''')
         if not pf(p, 'memoria.pagefile_auto', True) else None,
-        Item('compressao', 'compressão de memória ligada', f'Com {gb(ram, 0)}, comprimir a memória evita usar o disco.', 'menos travadas por falta de RAM',
+        Item('compressao', 'compressão de memória ligada', f'Com {gb(ram, 0)}, comprimir a memória evita usar o disco.', 'menos travamentos por falta de RAM',
              'nenhum', 1, "if ($TESTE) { Plano 'ligar compressao de memoria' } else { Guarda-Desfazer 'mmc' 'Disable-MMAgent -MemoryCompression'; Enable-MMAgent -MemoryCompression; $script:MUDOU++ }")
         if pf(p, 'memoria.compressao') is False and ram < 16 else None,
         Item('sem-compressao', 'compressão de memória desligada', f'Com {gb(ram, 0)} de RAM a compressão quase nunca entra em ação: ela só trabalha '

@@ -67,7 +67,7 @@ def r_ligar_fundo(ev):
     sem_nada = True
     return [_sug('ligar-fundo', 'Ligar o acompanhamento em segundo plano para eu pensar com dados de verdade',
                  ('Ainda não há nenhuma medida deste PC: sem medidas eu só chutaria. ' if sem_nada else '') +
-                 'Com o segundo plano, eu vejo o PC segundo a segundo e em cada jogo: o que segura o FPS, calor, RAM cheia, CPU freando.',
+                 'Com o segundo plano, eu vejo o PC segundo a segundo e em cada jogo: o gargalo do FPS, calor, memória cheia e processador perdendo velocidade.',
                  'segundo-plano', 'alta', 'métricas ao vivo no ícone, sessões de jogo e propostas com base nelas',
                  'nenhum: uns 30 a 60 MB de RAM, em prioridade baixa; desliga quando quiser', 4 if sem_nada else 3, 0)]
 
@@ -120,8 +120,8 @@ def r_jogos_gargalo(ev):
                         previsao=prev('ram', lim['ram'] / 2)))
     if lim.get('vram', 0) >= REGRAS_MOTOR['central_vram']:
         out.append(_sug('jogo-vram', 'A memória da placa de vídeo enche nos jogos',
-                        base + f'ela ficou acima de 95 % em {br(lim["vram"], 0)} % do tempo. Baixar a qualidade das texturas no jogo tira as travadas.',
-                        '', 'média', 'travadas curtas somem', 'texturas menos nítidas', 3, 0, tipo='info'))
+                        base + f'ela ficou acima de 95 % em {br(lim["vram"], 0)} % do tempo. Baixar a qualidade das texturas no jogo tira os engasgos.',
+                        '', 'média', 'engasgos curtos somem', 'texturas menos nítidas', 3, 0, tipo='info'))
     if lim.get('disco', 0) >= REGRAS_MOTOR['central_disco']:
         out.append(_sug('jogo-disco', 'O disco trava seus jogos',
                         base + f'o disco ficou 100 % ocupado em {br(lim["disco"], 0)} % do tempo. Jogo num HD ou disco quase cheio faz isso.',

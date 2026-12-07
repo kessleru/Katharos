@@ -12,7 +12,7 @@ public class Jogos : Tela
 {
     protected override async Task Carrega()
     {
-        var cab = Cabecalho("Jogos", "FPS e o que segurou cada sessão.");
+        var cab = Cabecalho("Jogos", "O FPS e o gargalo de cada sessão.");
         Monta(cab, Carregando("Lendo as sessões").secao);
         var d = await Servico.Le("sessoes", new { dias = 60 });
         var ss = d.A("sessoes").Reverse().ToList();
@@ -24,9 +24,9 @@ public class Jogos : Tela
         }
         var r = d?["resumo"];
         var numeros = S(Celulas(
-            Numero("Jogado em 60 dias", Num(r.D("horas"), 1), "h", $"{Num(r.D("sessoes"))} sessões", Tema.Apagado),
-            Numero("O que mais segura", Limite(r.S("principal")), "", "somando as sessões", Tema.Apagado),
-            Numero("Mais quente", Num(r.D("temp_cpu_max")), "°C", "CPU, no pico das sessões", (r.D("temp_cpu_max") ?? 0) >= 90 ? Tema.Vermelho : Tema.Verde)));
+            Numero("Horas jogadas (60 dias)", Num(r.D("horas"), 1), "h", $"{Num(r.D("sessoes"))} sessões", Tema.Apagado),
+            Numero("Gargalo mais comum", Limite(r.S("principal")), "", "em todas as sessões", Tema.Apagado),
+            Numero("Mais quente", Num(r.D("temp_cpu_max")), "°C", "Processador, no pico das sessões", (r.D("temp_cpu_max") ?? 0) >= 90 ? Tema.Vermelho : Tema.Verde)));
 
         // antes e depois: só o que tem sessões dos dois lados (a central diz "sem diferença" quando a mudança cabe no ruído)
         Control? comp = null;
@@ -53,13 +53,13 @@ public class Jogos : Tela
             {
                 var segura = j.A("segura").Select(x => $"{x.S("nome")} em {Num(x.D("pct"))} % do tempo").ToList();
                 var ev = j.A("evolucao").Where(x => x.D("fps_1low") != null).ToList();
-                string fps = ev.Count >= 2 ? $"1% mais lento: {Num(ev[0].D("fps_1low"))} → {Num(ev[^1].D("fps_1low"))} FPS em {ev.Count} sessões" : "";
+                string fps = ev.Count >= 2 ? $"1% low: {Num(ev[0].D("fps_1low"))} → {Num(ev[^1].D("fps_1low"))} FPS em {ev.Count} sessões" : "";
                 var rec = j["recomendacao"];
                 // à vista só o que mais segura; o resto (todos os limites, o 1% mais lento, o que eu faria) em "detalhes"
                 var txt = new List<string>();
                 if (segura.Count > 1) txt.Add("Segura: " + string.Join("; ", segura) + ".");
                 if (fps != "") txt.Add(fps + ".");
-                if (rec != null) txt.Add($"O que eu faria: {rec.S("faria")}.");
+                if (rec != null) txt.Add($"Sugestão: {rec.S("faria")}.");
                 string principal = segura.Count > 0 ? "Segura: " + segura[0] + "." : "Nada ficou no limite.";
                 var vals = ev.Select(x => x.D("fps_1low") ?? 0).ToArray();
                 var bloco = new StackPanel { Spacing = 4, Children = { T($"{j.S("jogo")} · {Num(j.D("horas"), 1)} h em {Num(j.D("sessoes"))} sessões", null, Tema.Osso, 15).Com(t => t.FontWeight = FontWeight.SemiBold),
@@ -78,7 +78,7 @@ public class Jogos : Tela
         var lista = new StackPanel { Children = { Subtitulo("Sessões", null, "tempo") } };
         foreach (var s in ss.Take(30))
         {
-            string fps = s.D("fps_med") is double f ? $" · {Num(f)} FPS médio · 1% mais lento {Num(s.D("fps_1low"))}" : "";
+            string fps = s.D("fps_med") is double f ? $" · {Num(f)} FPS médio · 1% low {Num(s.D("fps_1low"))}" : "";
             lista.Children.Add(Linha($"{s.S("jogo")} · {Num(s.D("min"))} min{fps}", $"{Quando(s.S("inicio"))} · limite: {Limite(s.S("principal"))}" +
                                      (s.D("temp_cpu_max") is double tc ? $" · CPU até {Num(tc)} °C" : ""), detalhes: DetalheSessao(s)));
         }
@@ -97,8 +97,8 @@ public class Jogos : Tela
         };
         if (s.D("temp_cpu_max") is double tc || s.D("temp_gpu_max") is double) l.Add("Temperatura máxima: " + string.Join(", ", new[] {
             s.D("temp_cpu_max") is double a ? $"CPU {Num(a)} °C" : null, s.D("temp_gpu_max") is double b ? $"placa de vídeo {Num(b)} °C" : null }.Where(x => x != null)));
-        if (s.D("desempenho_min") is double dm) l.Add($"Clock mais baixo com o processador ocupado: {Num(dm)} % do normal");
-        if (s.D("fps_med") is double) l.Add($"FPS: médio {Num(s.D("fps_med"))}, 1% mais lento {Num(s.D("fps_1low"))}");
+        if (s.D("desempenho_min") is double dm) l.Add($"Velocidade do processador sob carga: {Num(dm)} % da normal");
+        if (s.D("fps_med") is double) l.Add($"FPS: médio {Num(s.D("fps_med"))}, 1% low {Num(s.D("fps_1low"))}");
         else l.Add("FPS: não medido (o medidor de FPS não estava ligado)");
         if (s["tempo_no_limite"] is JsonObject t)
         {
@@ -112,7 +112,7 @@ public class Jogos : Tela
 
     static string Limite(string p) => p switch
     {
-        "gpu" => "placa de vídeo", "cpu" => "CPU", "freio" => "CPU freando", "ram" => "memória RAM", "vram" => "memória da placa", "disco" => "disco",
+        "gpu" => "placa de vídeo", "cpu" => "CPU", "freio" => "processador lento por calor ou energia", "ram" => "memória RAM", "vram" => "memória de vídeo", "disco" => "disco",
         "calor" => "calor", "" => "-", _ => "nada no limite",
     };
 }
@@ -250,17 +250,17 @@ public class Configuracoes : Tela
         var lista = new StackPanel { Children = { Subtitulo("Preferências", null, "config") } };
         foreach (var k in Mostrar) Preferencia(d, k, lista);
         await Manutencao(lista);
-        var motor = new StackPanel { Children = { Subtitulo("O motor de inteligência", null, "central") } };
+        var motor = new StackPanel { Children = { Subtitulo("Sugestões do Katharos", null, "central") } };
         foreach (var k in Motor) Preferencia(d, k, motor);
         // o que ele nunca propõe: comandos separados por vírgula
         var nunca = new TextBox { Text = d?["motor-nunca"].S("valor") ?? "", Watermark = "ex.: turbo, energia", MinWidth = 220 };
         var salvar = Botao("Salvar", false, async () => { await Servico.Le("config_gravar", new { chave = "motor-nunca", valor = (nunca.Text ?? "").Trim() }); await Recarrega(); });
-        motor.Children.Add(Linha("O que ele nunca propõe", null, null, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { nunca, salvar } }));
+        motor.Children.Add(Linha("Nunca sugerir", null, null, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { nunca, salvar } }));
 
         // a memória do PC: o que ele aprendeu, exportar e apagar (com exportação antes)
         var mem = await Servico.Le("memoria");
         var cont = mem?["contagens"];
-        string resumo = mem.S("desde") == "" ? "Ainda vazia: começa a encher com o acompanhamento ligado."
+        string resumo = mem.S("desde") == "" ? "Ainda vazia. Começa a encher com o acompanhamento ligado."
             : $"Desde {Quando(mem.S("desde"))}: {Num(cont.D("minutos"))} minutos medidos, {Num(cont.D("sessoes"))} sessões de jogo, {Num(cont.D("resultados"))} resultados medidos ({Num((mem.D("bytes") ?? 0) / 1048576, 1)} MB).";
         var acoes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         acoes.Children.Add(Botao("Exportar", false, async () => await Exporta()));
@@ -273,7 +273,7 @@ public class Configuracoes : Tela
         var versao = G(new StackPanel { Children = { Subtitulo("Esta versão", null, "info"),
             Linha($"Katharos {nv}", Atualizacao.VersaoPronta is string vp ? $"A versão {vp} já foi baixada e entra quando você reiniciar o Katharos." : "Procura versão nova sozinho ao abrir.",
                   null, Botao("Ver novidades", false, async () => await Janela.Atual!.MostraNovidades(soSePrecisa: false)), "estrela"),
-            Linha("Conferir o Katharos", "Confere o segundo plano, as tarefas, a medida do dia, a cópia protegida e o PowerShell. Não muda nada; o resultado vai no próximo relatório.",
+            Linha("Conferir o Katharos", "Confere se as partes do Katharos estão funcionando. Não muda nada.",
                   null, Botao("Conferir", false, async () => await Autoteste()), "ok") } });
         Monta(cab, G(lista), G(motor), memoria, versao);
     }
@@ -336,7 +336,7 @@ public class Configuracoes : Tela
         // tinha botão (nenhuma sessão do dono teve FPS)
         if (k == "fps" && atual == "sim" && fpsLiberado == false)
         {
-            explica = "Falta liberar uma vez (pede administrador; vale depois de sair e entrar na conta).";
+            explica = "Falta liberar a medição uma vez. Pede permissão de administrador e vale depois de sair e entrar na conta.";
             ops.Children.Add(Botao("Liberar", true, async () => await LiberaFps()));
         }
         // os botões já dizem as opções: a linha leva só uma frase curta; o texto inteiro do motor (o mesmo do terminal) fica no mouse
@@ -386,8 +386,8 @@ public class Configuracoes : Tela
             bool ok = r.B("liberado");
             fpsLiberado = ok;
             j.MostraCaixa(Janela.Caixa(ok ? "Liberada" : "Não liberou",
-                T(ok ? "Saia e entre de novo na sua conta do Windows (ou reinicie). Depois disso, o Katharos passa a medir o FPS e as travadas dos seus jogos."
-                     : "O Windows não pôs a sua conta no grupo. Em PC de empresa ou escola, uma política pode impedir.", "sub", quebra: true),
+                T(ok ? "Saia e entre de novo na sua conta do Windows (ou reinicie). Depois disso, o Katharos passa a medir o FPS e os engasgos dos seus jogos."
+                     : "O Windows não liberou a medição. Em PC de empresa ou escola, a TI pode bloquear isso.", "sub", quebra: true),
                 Botao("Fechar", true, () => { j.FechaCaixa(); _ = Recarrega(); })), true);
         }
         catch (Exception e) { MostraErro(e, "Não deu para liberar"); }
@@ -429,7 +429,7 @@ public class Configuracoes : Tela
         ["avisos-no-jogo"] = "Quais avisos aparecem com um jogo aberto.",
         ["resumo-diario"] = "Junta tudo num aviso só por dia, em vez de vários soltos.",
         ["energia-automatica"] = "No notebook: troca o plano de energia na tomada e na bateria.",
-        ["fps"] = "Conta quantos quadros por segundo o jogo mostra e quando ele trava.",
+        ["fps"] = "Mostra o FPS e os engasgos de cada jogo.",
         ["animacoes"] = "Movimentos curtos ao trocar de tela.",
     };
 
@@ -455,7 +455,7 @@ public class Configuracoes : Tela
     async Task Apaga()
     {
         var j = Janela.Atual!;
-        if (!await j.Confirma("Apagar a memória do PC?", T("O motor esquece o que aprendeu deste PC (medidas, sessões, resultados e suas respostas). Antes, eu guardo uma exportação em ~/.katharos. Backups do desfazer e configurações não são tocados.", "sub"), "Apagar")) return;
+        if (!await j.Confirma("Apagar a memória do PC?", T("O Katharos esquece o que aprendeu deste PC: medidas, sessões de jogo, resultados e suas respostas. Antes, ele salva uma cópia em ~/.katharos. O Desfazer e as configurações continuam como estão.", "sub"), "Apagar")) return;
         try
         {
             var r = await Servico.Le("memoria_apagar", new { confirmo = true });

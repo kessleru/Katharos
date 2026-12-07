@@ -144,7 +144,7 @@ def _py_ping(ctx, it, pr, teste):
         'Troca o DNS de todas as placas de rede ligadas (o desfazer volta o que estava antes). Mede o ping até o roteador '
         'e os DNS públicos e mede a resposta real de cada DNS para você decidir com número. Ajustes de TCP "milagrosos" não estão aqui: não têm ganho medido.')
 def itens_rede(ctx):
-    itens = [Item('ping', 'medir o ping', 'Ping até o roteador e até Cloudflare, Google, Quad9 e AdGuard.', 'decidir com número',
+    itens = [Item('ping', 'medir o ping', 'Ping até o roteador e até Cloudflare, Google, Quad9 e AdGuard.', 'decidir com base em números',
                   'nenhum', 1, py=_py_ping, reverte=False),
              Item('dns-teste', 'medir qual DNS responde mais rápido', 'Consulta 6 sites populares 5 vezes em cada servidor (o seu atual, Cloudflare, Google, Quad9 e AdGuard), '
                   'direto no servidor, sem usar o cache do Windows, e mostra mediana e faixa típica. Só diz que vale trocar se a diferença for de '
@@ -180,7 +180,7 @@ def itens_ajustes(ctx):
     dev = any(pf(p, 'tem.' + k) for k in ('wsl', 'docker', 'visualstudio', 'ssh')) or bool(shutil.which('git'))
     return [
         Item('finalizar', '"Finalizar tarefa" no botão direito da barra', 'Fecha um programa travado direto pela barra de tarefas, '
-             'sem abrir o Gerenciador.', 'menos passos para matar travados', 'nenhum', 2,
+             'sem abrir o Gerenciador.', 'fecha programa travado com menos cliques', 'nenhum', 2,
              R(ADV + '\\TaskbarDeveloperSettings', 'TaskbarEndTask', 1)) if win11 else None,
         Item('caminhos', 'caminhos longos (mais de 260 letras)', 'Libera nomes de pasta longos, comuns em projetos de programação (node_modules).',
              'menos erros "caminho muito longo"', 'programas antigos podem não entender esses caminhos', 2 if dev else 0,
@@ -209,7 +209,7 @@ def itens_ajustes(ctx):
         Item('adiar-recursos', 'adiar as atualizações grandes do Windows por 90 dias',
              'Define a política "adiar atualizações de recursos" por 90 dias. As correções de segurança continuam chegando todo mês; só a '
              'atualização grande (a que muda o Windows) chega depois, quando já foi testada por mais gente.',
-             'menos surpresas e menos bugs de versão nova', 'recursos novos chegam 90 dias depois; o Windows passa a dizer que "algumas configurações são gerenciadas pela organização"', 0,
+             'menos surpresas e menos defeitos de versão nova', 'recursos novos chegam 90 dias depois; o Windows passa a dizer que "algumas configurações são gerenciadas pela organização"', 0,
              RR(R(WU_POL, 'DeferFeatureUpdates', 1), R(WU_POL, 'DeferFeatureUpdatesPeriodInDays', 90))),
         Item('sem-reinicio-auto', 'não reiniciar sozinho com você logado',
              'Impede o Windows Update de reiniciar o PC por conta própria enquanto há alguém usando (o aviso para reiniciar continua).',

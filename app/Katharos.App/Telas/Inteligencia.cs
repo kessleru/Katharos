@@ -21,7 +21,7 @@ public static class Inteligencia
         var diags = d.A("diagnosticos").ToList();
         var props = d.A("propostas").ToList();
         if (diags.Count == 0 && props.Count == 0) return null;
-        var p = new StackPanel { Children = { Subtitulo("O que eu faria", props.Count > 0 ? "com as medidas deste PC; nada muda sem você" : null, "lampada") } };
+        var p = new StackPanel { Children = { Subtitulo("O que o Katharos sugere", props.Count > 0 ? "com base nas medidas deste PC; nada muda sem você" : null, "lampada") } };
         foreach (var g in diags.Take(1)) p.Children.Add(Diagnostico(g));
         foreach (var x in props.Take(2)) p.Children.Add(Proposta(x, abre, recarrega));
         if (props.Count > 2)
@@ -42,7 +42,7 @@ public static class Inteligencia
         var tempo = d.A("linha_do_tempo").ToList();
         var res = d.A("resultados").ToList();
         if (tempo.Count == 0 && res.Count == 0) return null;
-        var p = new StackPanel { Children = { Subtitulo("O que eu previ e o que aconteceu", "7 dias antes contra 7 depois.", "grafico") } };
+        var p = new StackPanel { Children = { Subtitulo("O que ele previu e o que aconteceu", "7 dias antes contra 7 depois.", "grafico") } };
         foreach (var r in tempo.Count > 0 ? tempo : res) p.Children.Add(Resultado(r, abre, recarrega));
         return G(p);
     }
@@ -56,11 +56,11 @@ public static class Inteligencia
         var desc = g.A("descartadas").Select(x => $"{x.S("causa")} ({x.S("motivo")})").ToList();
         var corpo = new StackPanel { Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
         // à vista: a conclusão e o que fazer. O porquê (o que vi, o que descartei, o que mudaria) fica em "detalhes"
-        corpo.Children.Add(Bloco("O que eu faria", Primeira(g.S("faria")) + "."));
+        corpo.Children.Add(Bloco("O que o Katharos sugere", Primeira(g.S("faria")) + "."));
         corpo.Children.Add(Detalhes(new StackPanel { Spacing = 10, Children = {
-            Bloco("O que eu vi", Primeira(ev) + "."),
-            Bloco("Por que acho que é isso", $"A causa com mais evidência é {g.S("nome")}." + (desc.Count > 0 ? " Descartei: " + string.Join("; ", desc) + "." : "")),
-            Bloco("O que mudaria a minha conclusão", Primeira(g.S("mudaria")) + ".") } }));
+            Bloco("O que o Katharos viu", Primeira(ev) + "."),
+            Bloco("Por que ele acha isso", $"A causa com mais evidência é {g.S("nome")}." + (desc.Count > 0 ? " Descartei: " + string.Join("; ", desc) + "." : "")),
+            Bloco("O que mudaria essa conclusão", Primeira(g.S("mudaria")) + ".") } }));
         var cab = new StackPanel { Spacing = 6, Children = {
             Etiqueta("confiança " + conf, conf == "alta" ? Tema.Verde : conf == "média" ? Tema.Ambar : Tema.Apagado).Com(e => e.HorizontalAlignment = HorizontalAlignment.Left),
             T($"{g.S("titulo")}: {g.S("nome")}", "forte", tamanho: 17, quebra: true) } };
@@ -74,11 +74,11 @@ public static class Inteligencia
         string area = cmd.Split(' ')[0];
         var bt = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         bt.Children.Add(Botao("Agora não", false, async () => { await Servico.Le("dispensar", new { id }); await Recarrega(); }).Com(b => ToolTip.SetTip(b, "Esconde por 30 dias.")));
-        bt.Children.Add(Botao("Não me importa", false, async () => { await Servico.Le("responder", new { id, resposta = "nao-importa" }); await Recarrega(); }).Com(b => ToolTip.SetTip(b, "Não proponho mais isto.")));
+        bt.Children.Add(Botao("Não me interessa", false, async () => { await Servico.Le("responder", new { id, resposta = "nao-importa" }); await Recarrega(); }).Com(b => ToolTip.SetTip(b, "Não proponho mais isto.")));
         bt.Children.Add(Detalhe.Botoes(x, Abre, "Início"));
         // à vista só o que eu vi (uma frase); o plano, a previsão, o risco e como desfazer ficam em "detalhes"
         var texto = new List<string>();
-        if (exp.S("faria") != "") texto.Add("O que eu faria: " + exp.S("faria"));
+        if (exp.S("faria") != "") texto.Add("Sugestão: " + exp.S("faria"));
         var prev = x["previsao"];
         if (prev.S("texto") != "") texto.Add("O que espero: " + prev.S("texto") + ".");
         if (x.S("risco") != "") texto.Add("Risco: " + x.S("risco") + ".");

@@ -61,7 +61,7 @@ def classe_programa(n):
 
 
 def pressao_ram(linhas, total_gb=None):
-    """A RAM está cheia de verdade? Olha a última meia hora: memória prometida (commit) e comprimida. "Alto" sozinho não é alarme: o
+    """A RAM está cheia de verdade? Olha a última meia hora: memória reservada (commit) e comprimida. "Alto" sozinho não é alarme: o
     Windows usa RAM livre de cache de propósito."""
     ult = linhas[-30:]
     commits = sorted(c for _, _, c, _ in ult if isinstance(c, (int, float)))

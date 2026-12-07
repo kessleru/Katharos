@@ -1084,7 +1084,7 @@ def analisa(p, m, d):
         tv = None
     for c in (analisa_travadas(tv) if tv else [])[:2]:
         A.append(Achado(3 if c['grave'] else 2, ['jogos', 'lento', 'tudo'], f'{c["o_que"][0].upper()}{c["o_que"][1:]} ({c["driver"]}) trava o processador',
-                        f'No teste de travadas de {Quando_curto(tv["quando"])}, ele segurou o processador por até {br(c["maior_ms"], 1)} ms '
+                        f'No teste de engasgos de {Quando_curto(tv["quando"])}, ele segurou o processador por até {br(c["maior_ms"], 1)} ms '
                         f'({c["vezes_acima_1ms"]} vezes acima de 1 ms; acima de 1 ms já dá travadinha e estalo no áudio).',
                         c['fazer'][0].upper() + c['fazer'][1:] + '. Depois, rode "travadas" de novo para conferir.', 'travadas'))
 
@@ -1092,7 +1092,7 @@ def analisa(p, m, d):
     pentes = [x for x in lista(pf(p, 'ram.pentes')) if isinstance(x, dict)]
     lentos = [x for x in pentes if (x.get('mhz') or 0) > 0 and (x.get('mhz_max') or 0) >= 2666 and x['mhz'] <= 0.85 * x['mhz_max']]
     if lentos and not pf(p, 'pc.notebook'):
-        A.append(Achado(2 if joga(p) else 1, ['jogos', 'lento', 'tudo'], 'Memória rodando abaixo da velocidade dela',
+        A.append(Achado(2 if joga(p) else 1, ['jogos', 'lento', 'tudo'], 'Memória abaixo da velocidade que ela suporta',
                         f'Os pentes são de {lentos[0]["mhz_max"]} MHz e estão a {lentos[0]["mhz"]} MHz.',
                         'Parece que o perfil XMP (Intel) ou EXPO/DOCP (AMD) está desligado na BIOS. Ligar é uma opção só na tela da BIOS e '
                         'dá ganho real em jogos. O Katharos não mexe na BIOS: procure "XMP" no manual da placa-mãe.'))
@@ -1140,7 +1140,7 @@ def analisa(p, m, d):
     if eh_ssd(p) and pf(p, 'disco.trim') is False:
         A.append(Achado(2, ['lento', 'tudo'], 'TRIM desligado no SSD',
                         'O Windows não está avisando o SSD sobre os blocos livres.',
-                        'Sem TRIM o SSD fica mais lento para gravar com o tempo e se desgasta mais. O pacote de disco liga de novo.', 'disco'))
+                        'Sem TRIM o SSD fica mais lento para gravar com o tempo e se desgasta mais. A área Disco do Otimizar liga de novo.', 'disco'))
     w = d.get('wmi') or {}
     if (w.get('cpu') or 0) > 2 and not ocupado:
         cli = ', '.join(f'{c.get("processo")} ({c.get("consultas")})' for c in lista(w.get('clientes'))[:3])
@@ -1173,7 +1173,7 @@ def analisa(p, m, d):
     for s in lista(d.get('smart')):
         if (s.get('erros') or 0) > 0 or (s.get('desgaste') or 0) > 80:
             A.append(Achado(2, ['tudo'], f'Disco {s.get("disco")} com sinais de desgaste',
-                            f'Erros de leitura: {s.get("erros")}, desgaste: {s.get("desgaste")}%.', 'Backup em dia e acompanhar.'))
+                            f'Erros de leitura: {s.get("erros")}, desgaste: {s.get("desgaste")}%.', 'Mantenha o backup em dia e acompanhe.'))
     if (saude.get('desligamentos') or 0) >= 3:
         azuis = saude.get('telas_azuis') or 0
         # sem tela azul e até uns 6 em 60 dias é quase sempre energia ou o botão segurado, não defeito: vira dica sem peso na nota. O 12 da
@@ -1224,7 +1224,7 @@ def analisa(p, m, d):
                         'Mover os projetos para fora do OneDrive (copie, confira e só depois apague o original).'))
     if (pf(p, 'sistema.uptime_h', 0) or 0) > 24 * 7:
         A.append(Achado(1, ['lento', 'tudo'], 'PC ligado há muitos dias', f'{br(pf(p, "sistema.uptime_h") / 24, 0)} dias sem reiniciar.',
-                        'Reiniciar (não só suspender) limpa vazamentos de memória.'))
+                        'Reiniciar (não só suspender) libera a memória que os programas deixaram presa.'))
     if pf(p, 'sistema.reinicio_pendente'):
         A.append(Achado(1, ['tudo'], 'Atualização esperando reinício', 'O Windows pediu para reiniciar.', 'Reinicie quando puder.'))
     ult = saude.get('ultima_atualizacao')
@@ -1275,17 +1275,17 @@ def analisa(p, m, d):
         A.append(Achado(0, ['jogos', 'tudo'], 'Agendamento de GPU por hardware desligado',
                         'Em placas de vídeo recentes ele reduz um pouco o atraso nos jogos.', 'Vem no modo extremo (jogos), com volta pelo Desfazer.', 'jogos'))
     if pf(p, 'memoria.compressao') is False and ram_t < 16:
-        A.append(Achado(1, ['lento', 'tudo'], 'Compressão de memória desligada', f'Com {gb(ram_t)}, ela ajuda.', 'O pacote de disco liga de novo.', 'disco'))
+        A.append(Achado(1, ['lento', 'tudo'], 'Compressão de memória desligada', f'Com {gb(ram_t)}, ela ajuda.', 'A área Disco do Otimizar liga de novo.', 'disco'))
     if not pf(p, 'so.win11') and pf(p, 'so.build', 0):
         A.append(Achado(1, ['tudo'], 'Windows 10 sem suporte', 'O suporte comum acabou em outubro de 2025.',
                         'Atualize para o 11 se o processador for compatível; senão, o Defender e o navegador atualizados seguram por um tempo.'))
     if pf(p, 'pc.dominio'):
         A.append(Achado(0, ['tudo'], 'PC de empresa (domínio)', 'Políticas da empresa podem desfazer ou bloquear ajustes.',
-                        'Use o modo seguro e combine com o TI antes de remover programas.'))
+                        'Use o modo seguro e combine com a equipe de TI antes de remover programas.'))
     plano = str(pf(p, 'energia.plano', '')).lower()
     if not pf(p, 'pc.notebook') and re.search(r'equilibrado|balanced|economia|power saver', plano):
-        A.append(Achado(1, ['lento', 'jogos', 'tudo'], 'Desktop no plano Equilibrado', 'Plano ativo: ' + plano.split('(')[-1].rstrip(')'),
-                        'Num desktop, o plano de desempenho mantém o clock alto sem custo de bateria.', 'energia'))
+        A.append(Achado(1, ['lento', 'jogos', 'tudo'], 'PC de mesa no plano Equilibrado', 'Plano ativo: ' + plano.split('(')[-1].rstrip(')'),
+                        'Num PC de mesa, o plano de desempenho mantém o processador rápido, e não há bateria para gastar.', 'energia'))
     if pf(p, 'pc.notebook') and re.search(r'alto desempenho|high performance|desempenho m|ultimate', plano):
         A.append(Achado(1, ['calor', 'bateria', 'tudo'], 'Notebook em plano de alto desempenho', 'Plano ativo: ' + plano.split('(')[-1].rstrip(')'),
                         'Esquenta e gasta bateria. O plano "fresco" (mínimo 5%, turbo eficiente) costuma resolver ventoinha alta.', 'energia'))
@@ -1294,7 +1294,7 @@ def analisa(p, m, d):
                         'Modo de Jogo, prioridade dos jogos, Game DVR desligado e mais (cada um explicado).', 'jogos'))
     for nome in lista(p.get('oem_gamer')):
         A.append(Achado(0, ['calor', 'bateria', 'jogos'], f'{nome} instalado',
-                        'Centrais de fabricante costumam forçar alto desempenho e consultar o WMI sem parar.',
+                        'Os programas de controle do fabricante costumam forçar alto desempenho e consultar o Windows sem parar.',
                         'Use o perfil Equilibrado ou Silencioso nele no dia a dia; versões antigas pesam mais (atualize pelo site do fabricante).'))
     if 'privacidade' not in ja_aplicados():
         A.append(Achado(0, ['privacidade', 'tudo'], 'Telemetria, anúncios e IA do Windows',

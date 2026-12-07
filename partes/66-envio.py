@@ -18,7 +18,7 @@ SECOES_ENVIO = [
     ('eficiencia', 'O que cada otimização rendeu', 'o que cada item mudou medido antes e depois, as medidas de antes e depois de cada '
                                                    'rodada, e as suas respostas de "ajudou" e "não ajudou"'),
     ('saude', 'Saúde do PC', 'nota e achados do raio-x, drivers que travam o PC e o quanto o próprio Katharos pesa'),
-    ('jogos', 'Jogos', 'sessões de jogo com FPS médio, 1% mais lento e o que limitou (só o nome do jogo)'),
+    ('jogos', 'Jogos', 'sessões de jogo com FPS médio, 1% low e o gargalo (só o nome do jogo)'),
 ]
 _CHAVES_FORA = re.compile(r'serial|uuid|guid|\bsid\b|mac|ssid|wifi|wi-fi|\bip\b|endere[cç]o|usuario|usuário|user|dono|email|e-mail|'
                           r'caminho|pasta|arquivo|path|nome_pc|computer|hostname|porta', re.I)

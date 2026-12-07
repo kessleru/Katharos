@@ -69,7 +69,7 @@ public class Enviar : Tela
             for (int i = 1; i <= 5; i++) { int n = i; notas.Children.Add(Botao(n.ToString(), nota == n, () => { nota = nota == n ? null : n; Refaz(); })); }
             var f = new StackPanel { Spacing = 14, Margin = new Thickness(32, 0, 32, 26), Children = {
                 Rotulado("É sobre", tipos), Rotulado("Conte", texto),
-                Rotulado("Como está o Katharos para você? (opcional, de 1 a 5)", notas), Rotulado("Para eu te responder", contato) } };
+                Rotulado("Como está o Katharos para você? (opcional, de 1 a 5)", notas), Rotulado("Para receber resposta", contato) } };
             partes.Add(S(new StackPanel { Children = { Subtitulo("2. O seu feedback"), f } }));
         }
 

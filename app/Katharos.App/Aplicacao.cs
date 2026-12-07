@@ -190,7 +190,7 @@ public static class Aplicacao
         if (porque != "") corpo.Children.Add(T(porque, "sub", quebra: true));
         if (a == null || faltam.Count == 0)
         {
-            corpo.Children.Add(T(a == null ? "Esta área não tem itens neste PC." : a.A("itens").Any(i => !i.B("ja")) ? "O que falta o Windows não deixa mudar." : "Tudo desta área já está assim neste PC.", null, Tema.Verde, 14, true));
+            corpo.Children.Add(T(a == null ? "Esta área não tem itens neste PC." : a.A("itens").Any(i => !i.B("ja")) ? "O que falta o Windows não deixa mudar." : "Tudo desta área já está feito neste PC.", null, Tema.Verde, 14, true));
             j.MostraCaixa(Janela.Caixa("Aplicar esta correção", corpo, Botao("Fechar", true, j.FechaCaixa).Com(b => b.HorizontalAlignment = HorizontalAlignment.Right)), true);
             return;
         }

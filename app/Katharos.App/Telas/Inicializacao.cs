@@ -66,7 +66,7 @@ public class Inicializacao : Tela
 
     void MostraAndamento()
     {
-        andamento.Text = Conferencia.NaFila(AREA) ? "Conferindo o que abre agora… Pode mexer: a lista só troca o que mudou." :
+        andamento.Text = Conferencia.NaFila(AREA) ? "Conferindo o que abre agora… Pode continuar usando: a lista se atualiza sozinha." :
             itens.Select(i => i.D("ja_idade_h")).OfType<double>().DefaultIfEmpty(-1).Max() is double h && h >= 0 ? $"Conferido há {(h < 1 ? Math.Max(1, (int)(h * 60)) + " min" : (int)h + " h")}." : "";
     }
 
@@ -88,7 +88,7 @@ public class Inicializacao : Tela
             {
                 ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(32, 20),
                 Children = { new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = {
-                                 T("Desligar os que não preciso", null, Tema.Osso, 16).Com(t => t.FontWeight = FontWeight.SemiBold),
+                                 T("Desligar os que não fazem falta", null, Tema.Osso, 16).Com(t => t.FontWeight = FontWeight.SemiBold),
                                  T("Antivírus, drivers e o que é do Windows ficam sempre.", "rotulo", quebra: true) } },
                              Botao($"Desligar {sugeridos.Count}", true, async () => await Aplica(sugeridos)).Com(b => Grid.SetColumn(b, 1)) },
             });

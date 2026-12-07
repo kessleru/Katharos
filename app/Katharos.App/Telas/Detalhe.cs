@@ -81,7 +81,7 @@ public class Detalhe : Tela
         if (d.S("causa") != "") selos.Children.Add(Etiqueta("causa " + d.S("causa"), Tema.Apagado).Com(e => e.Margin = new Thickness(0, 0, 8, 6)));
         else if (d.S("confianca") != "") selos.Children.Add(Etiqueta("confiança " + d.S("confianca"), d.S("confianca") == "alta" ? Tema.Verde : d.S("confianca") == "média" ? Tema.Ambar : Tema.Apagado).Com(e => e.Margin = new Thickness(0, 0, 8, 6)));
         if (selos.Children.Count > 0) viP.Children.Add(selos);
-        if (viP.Children.Count > 0) blocos.Add(Bloco("O que eu vi neste PC", viP));
+        if (viP.Children.Count > 0) blocos.Add(Bloco("O que o Katharos viu neste PC", viP));
         blocos.Add(Bloco("Por que importa", T(Maiuscula(Ponto(importa)), "sub", quebra: true)));
 
         var passos = Passos(cmd, faz);
@@ -123,12 +123,12 @@ public class Detalhe : Tela
         "privacidade" => "Telemetria, anúncios e recursos que mandam dados para a Microsoft ou ocupam o PC sem você pedir.",
         "energia" => "O plano de energia decide se a CPU acelera quando precisa ou economiza.",
         "limpar" or "disco" => "Arquivos temporários, caches e restos de atualização ocupando o disco.",
-        "atualizar" => "Drivers e programas desatualizados, que costumam ter correções de travadas e de segurança.",
+        "atualizar" => "Drivers e programas desatualizados, que costumam ter correções de travamentos e de segurança.",
         "medir" => "O Windows registrou um evento de hardware ou de energia. O fato é certo; a causa se descobre investigando.",
         "memoria" => "A memória RAM é onde ficam os programas abertos. Cheia demais, o PC passa a usar o disco e engasga.",
         "seguranca" => "A proteção do Windows contra vírus e ameaças.",
         "restaurar" => "O ponto de restauração é uma foto do Windows para voltar se algo der errado.",
-        "travadas" => "Travadas curtas costumam vir de um driver que segura o processador por um instante.",
+        "travadas" => "Engasgos curtos costumam vir de um driver que ocupa o processador por um instante.",
         _ => Maiuscula(Ponto(Primeiro(d.S("explica"), d.S("titulo")))),
     };
 

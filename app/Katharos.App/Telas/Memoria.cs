@@ -43,7 +43,7 @@ public class Memoria : Tela
         var estado = S(Celulas(
             Numero("A RAM está", nivel switch { "cheia" => "cheia", "apertada" => "apertada", "folgada" => "folgada", _ => "-" }, "",
                    nivel switch { "cheia" => "o PC já usa o disco no lugar da RAM", "apertada" => "mais um programa pesado engasga", "folgada" => "sobra memória", _ => "ainda sem medida" }, cor),
-            Numero("Prometida", pr.D("commit_pct") is double c ? Num(c) : "-", "%", "RAM e arquivo de paginação juntos", (pr.D("commit_pct") ?? 0) >= 90 ? Tema.Vermelho : Tema.Apagado),
+            Numero("Reservada", pr.D("commit_pct") is double c ? Num(c) : "-", "%", "RAM e memória virtual juntas", (pr.D("commit_pct") ?? 0) >= 90 ? Tema.Vermelho : Tema.Apagado),
             Numero("Comprimida", pr.D("comprimida_gb") is double z ? Num(z, 1) : "-", "GB", "o Windows comprime o que não cabe", Tema.Apagado)));
 
         // a frase inteira do "cheia de verdade" fica numa linha só, embaixo dos números (na célula ela cortava)

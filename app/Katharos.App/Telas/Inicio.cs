@@ -181,7 +181,7 @@ public class Inicio : Tela
 
         // "Última mudança" e "Enviar relatório" num grupo próprio, com título: sem ele pareciam parte da seção Jogos (pedido do dono)
         var um = d?["ultima_mudanca"];
-        var atalhos = new StackPanel { Children = { Subtitulo("Atalhos", "Ctrl+K vai para qualquer tela ou área digitando", "mais") } };
+        var atalhos = new StackPanel { Children = { Subtitulo("Atalhos", "Ctrl+K: digite o nome de uma tela para ir direto", "mais") } };
         if (um != null)
             atalhos.Children.Add(Linha("Última mudança", $"{Primeira(um.S("titulo"))}, {Quando(um.S("quando"))}: {Num(um.D("itens"))} itens", null,
                                        Botao("Desfazer", false, () => Abre("desfazer")), "desfazer"));
@@ -251,14 +251,14 @@ public class Inicio : Tela
         var ses = j.A("sessoes").OrderByDescending(x => x.S("inicio")).Take(3).ToList();
         if (ses.Count == 0) return null;
         var p = new StackPanel { Children = { Subtitulo("Jogos", null, "jogos") } };
-        static string Limite(string x) => x switch { "gpu" => "placa de vídeo no limite", "cpu" => "processador segurando", "ram" => "memória cheia", "disco" => "disco", "" => "sem limite claro", _ => x };
+        static string Limite(string x) => x switch { "gpu" => "placa de vídeo no limite", "cpu" => "processador no limite", "ram" => "memória cheia", "disco" => "disco", "" => "sem limite claro", _ => x };
         foreach (var x in ses)
         {
             string fps = x.D("fps_med") is double f ? $"{Num(f)} FPS médio" + (x.D("fps_1low") is double l ? $", {Num(l)} no 1% mais lento" : "") : "sem FPS medido";
             p.Children.Add(Linha($"{x.S("jogo")} · {Quando(x.S("inicio"))}", $"{Num(x.D("min"))} min · {fps} · o que limitou: {Limite(x.S("principal"))}"));
         }
         p.Children.Add(new Border { Padding = new Avalonia.Thickness(32, 12, 32, 16), BorderBrush = Tema.Linha, BorderThickness = new Avalonia.Thickness(0, 1, 0, 0),
-            Child = Botao("Ver por jogo e antes e depois", false, () => Abre("jogos")).Com(b => b.HorizontalAlignment = HorizontalAlignment.Left) });
+            Child = Botao("Ver cada jogo e o antes e depois", false, () => Abre("jogos")).Com(b => b.HorizontalAlignment = HorizontalAlignment.Left) });
         return S(p);
     }
 }

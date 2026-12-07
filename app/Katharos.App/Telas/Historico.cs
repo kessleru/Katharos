@@ -242,7 +242,7 @@ public class Historico : Tela
             legenda.Children.Add(chave2);
         };
         var topo = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), Children = { legenda, verTudo.Com(b => { Grid.SetColumn(b, 1); b.Margin = new Thickness(0, 0, 10, 0); }), comparar.Com(c => Grid.SetColumn(c, 2)) } };
-        var corpo = new StackPanel { Spacing = 12, Children = { topo, g, T("Roda: zoom · arrastar: trecho · Esc fecha", "rotulo", tamanho: 12.5) } };
+        var corpo = new StackPanel { Spacing = 12, Children = { topo, g, T("Rodinha do mouse: zoom · arrastar: escolher um trecho · Esc: fechar", "rotulo", tamanho: 12.5) } };
         j.MostraCaixa(Janela.Caixa(Maiuscula(s.Rotulo), corpo, Botao("Fechar", true, j.FechaCaixa).Com(b => b.HorizontalAlignment = HorizontalAlignment.Right)), true);
     }
 }

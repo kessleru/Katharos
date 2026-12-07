@@ -83,7 +83,7 @@ public class Otimizar : Tela
         PedeConferencia(d);
     }
 
-    /// <summary>A forma da lista (áreas e ids): se mudou, a tela é refeita; se não, só o "já está assim" de cada linha muda.</summary>
+    /// <summary>A forma da lista (áreas e ids): se mudou, a tela é refeita; se não, só o "já está feito" de cada linha muda.</summary>
     static string Forma(JsonNode? d) => string.Join("|", d.A("areas").Select(a => a.S("nome") + ":" + string.Join(",", a.A("itens").Select(i => i.S("id")))));
 
     /// <summary>PC de empresa ou escola (domínio, Intune, conta de trabalho): "" quando não é. Relatório KTH-JWSTKF.</summary>
@@ -117,7 +117,7 @@ public class Otimizar : Tela
         MostraAndamento();
     }
 
-    /// <summary>Uma área conferida: troca o "já está assim" das linhas dela e guarda a lista inteira atualizada.</summary>
+    /// <summary>Uma área conferida: troca o "já está feito" das linhas dela e guarda a lista inteira atualizada.</summary>
     void AreaConferida(string nome, JsonNode area)
     {
         AtualizaItens(area.A("itens"));
@@ -152,15 +152,15 @@ public class Otimizar : Tela
 
     void MostraAndamento()
     {
-        if (Conferencia.Rodando) { conferindo.Text = Conferencia.Texto + "… Pode mexer: só a linha muda quando chegar."; lerDeNovo.IsVisible = false; }
+        if (Conferencia.Rodando) { conferindo.Text = Conferencia.Texto + "… Pode continuar usando: cada linha se atualiza sozinha."; lerDeNovo.IsVisible = false; }
         else if (Conferencia.Erro is string e) { conferindo.Text = "Não deu para conferir tudo: " + e; lerDeNovo.IsVisible = true; }
         else
         {
             var idades = areas.SelectMany(a => a.Itens).Select(i => i.J.D("ja_idade_h")).OfType<double>().ToList();
             double? h = idades.Count > 0 ? idades.Max() : null;
-            conferindo.Text = h == null ? "O que já está assim no PC aparece aqui depois de conferido (nada muda)."
-                : h < 0.1 ? "Conferido agora: o que já está assim não roda de novo."
-                : $"Conferido há {Idade(h.Value)}: o que já está assim não roda de novo. Depois de aplicar, cada item é lido de volta no Windows.";
+            conferindo.Text = h == null ? "Depois de conferir, aparece aqui o que já está feito neste PC. Conferir não muda nada."
+                : h < 0.1 ? "Conferido agora. O que já está feito não é aplicado de novo."
+                : $"Conferido há {Idade(h.Value)}. O que já está feito não é aplicado de novo.";
             lerDeNovo.IsVisible = true;
         }
         AtualizaContas();
@@ -220,7 +220,7 @@ public class Otimizar : Tela
         lista.Children.Add(new StackPanel { Spacing = 6, Margin = new Thickness(32, 22, 32, 12), Children = { T("2. Confira os itens", "forte"),
             new WrapPanel { Children = { conferindo.Com(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 10, 0); t.VerticalAlignment = VerticalAlignment.Center; }), lerDeNovo,
                                         T("·", null, Tema.Apagado).Com(t => { t.Margin = new Thickness(10, 0); t.VerticalAlignment = VerticalAlignment.Center; }),
-                                        Link("O que é \"já está assim\"?", () => Conceitos.Abre("ja_feito")) } } } });
+                                        Link("O que é \"já está feito\"?", () => Conceitos.Abre("ja_feito")) } } } });
         busca.Watermark = "Buscar um item (ex.: Xbox, impressão, Copilot)";
         busca.TextChanged -= Filtra; busca.TextChanged += Filtra;
         if (busca.Parent is Panel pb) pb.Children.Remove(busca);
@@ -494,7 +494,7 @@ public class Otimizar : Tela
                 // o Windows negou da última vez (mesmo como administrador): não conta como "vai mudar"; tentar de novo continua possível
                 bool bloq = i.J.B("bloqueado") && i.Ja != true;
                 ToolTip.SetTip(i.Estado, bloq ? "Da última vez o Windows não deixou mudar isto. Dá para marcar e tentar de novo." : null);
-                i.Estado!.Text = bloq && !i.Marcado ? "o Windows bloqueia" : lendo && i.Ja != true ? "conferindo…" : i.Ja == true ? (i.Velho ? "já estava assim" : "já está assim") : i.Marcado ? "vai mudar" : "não marcado";
+                i.Estado!.Text = bloq && !i.Marcado ? "o Windows bloqueia" : lendo && i.Ja != true ? "conferindo…" : i.Ja == true ? (i.Velho ? "já estava assim" : "já está feito") : i.Marcado ? "vai mudar" : "não marcado";
                 i.Estado.Foreground = i.Ja == true ? (i.Velho ? Tema.Apagado : Tema.Verde) : i.Marcado ? Tema.Ambar : Tema.Apagado;
             }
         }
@@ -507,7 +507,7 @@ public class Otimizar : Tela
         resumo.Text = n == 0 ? "Nada marcado para mudar" :
             string.Join(" · ", new[] { ajustes > 0 ? $"{ajustes} {(ajustes == 1 ? "ajuste" : "ajustes")}" : "", tarefas > 0 ? $"{tarefas} {(tarefas == 1 ? "tarefa" : "tarefas")} de manutenção" : "",
                                        semConferir > 0 ? $"{semConferir} sem conferir" : "" }.Where(x => x != ""));
-        ToolTip.SetTip(resumo, feitos > 0 ? $"{feitos} itens marcados já estão assim neste PC e não contam." : null);
+        ToolTip.SetTip(resumo, feitos > 0 ? $"{feitos} itens marcados já estão feitos neste PC e não contam." : null);
         aplicar.Content = n == 0 ? "Aplicar" : $"Aplicar {n} {(n == 1 ? "mudança" : "mudanças")}";
         var partes = areas.Select(a => (a, m: a.Itens.Count(i => i.Marcado && i.Ja != true))).Where(x => x.m > 0).Select(x => $"{x.a.J.S("titulo")} {x.m}").ToList();
         deOnde.Text = partes.Count == 0 ? "" : $"Vai mudar: {string.Join(" · ", partes)} (= {n})";

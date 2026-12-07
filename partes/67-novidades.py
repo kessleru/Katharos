@@ -1,6 +1,33 @@
 # ─────────────── novidades de cada versão (gerado do CHANGELOG.md por scripts/novidades.py: não edite) ───────────────
 NOVIDADES = [
  {
+  "versao": "5.1.1",
+  "data": "7 de dezembro de 2026",
+  "resumo": "Revisão dos textos: palavras simples, sem tradução ao pé da letra e com o mesmo jeito de falar em todas as telas.",
+  "itens": [
+   {
+    "titulo": "Termos de jogo como se fala",
+    "texto": "\"1% low\" no lugar de \"1% mais lento\", \"engasgos\" no lugar de \"travadas\", \"gargalo\" no lugar de \"o que segura\", e FPS sem \"quadros por segundo\"."
+   },
+   {
+    "titulo": "O Katharos fala sempre do mesmo jeito",
+    "texto": "telas que diziam \"o que eu faria\" e \"ainda não sei\" agora seguem o resto (\"o que o Katharos sugere\", \"ainda não dá para saber\")."
+   },
+   {
+    "titulo": "Menos jargão",
+    "texto": "\"memória prometida\" virou \"memória reservada\", \"clock\" virou \"velocidade do processador\", \"arquivo de paginação\" virou \"memória virtual\", \"já está assim\" virou \"já está feito\"."
+   },
+   {
+    "titulo": "Itens e raio-x",
+    "texto": "frases trocadas ou confusas foram corrigidas (ex.: \"remover o app Copilot\" dizia \"menos espaço\" quando libera espaço)."
+   },
+   {
+    "titulo": "Detalhes escondidos",
+    "texto": "nas Configurações, cada opção mostra uma frase curta; o resto fica em \"detalhes\"."
+   }
+  ]
+ },
+ {
   "versao": "5.1.0",
   "data": "7 de dezembro de 2026",
   "resumo": "Mais leve para ler o PC, manutenção sozinha nas Configurações e textos mais simples.",
@@ -232,85 +259,6 @@ NOVIDADES = [
    {
     "titulo": "Relatório",
     "texto": "traz um autodiagnóstico (tarefas quebradas, histórico parado, segundo plano sem ler, FPS sem permissão) e a lista de periféricos, e não manda mais linhas que não são erro."
-   }
-  ]
- },
- {
-  "versao": "4.4.0",
-  "data": "13 de novembro de 2026",
-  "resumo": "Corrige o que o teste da 4.3.1 e os relatórios mostraram, e traz o que a pesquisa de otimizadores apontou.",
-  "itens": [
-   {
-    "titulo": "Inicialização certa",
-    "texto": "o Katharos contava como ligado o que estava desativado no Gerenciador de Tarefas. Agora a contagem, o achado do raio-x e a lista batem com o Gerenciador."
-   },
-   {
-    "titulo": "Conferência sem erro",
-    "texto": "dois pedaços da conferência ao mesmo tempo podiam usar o mesmo arquivo e dar \"Token '}' inesperado\". Corrigido."
-   },
-   {
-    "titulo": "Tarefas do Katharos",
-    "texto": "com o Python da Microsoft Store, elas não aparecem mais como suspeitas."
-   },
-   {
-    "titulo": "Memória",
-    "texto": "ferramentas do Windows (verificação de disco, Windows Update, antivírus) não têm mais \"Fechar\" nem \"Desinstalar\"."
-   },
-   {
-    "titulo": "Otimizar",
-    "texto": "cada item mostra o que ganha e o que perde. O botão conta só o que vai mudar. Trocar de modo mostra que está trocando."
-   },
-   {
-    "titulo": "Sessões de jogo",
-    "texto": "\"detalhes\" mostra processador, placa de vídeo, RAM, temperatura, FPS e quanto tempo cada parte ficou no limite."
-   },
-   {
-    "titulo": "O Katharos neste PC",
-    "texto": "no Ao vivo, quanto a janela, o motor e o segundo plano gastam de processador e RAM, com gráfico."
-   },
-   {
-    "titulo": "Abre com o Windows",
-    "texto": "ao ligar o PC, confere se há versão nova e abre a janela, como o Discord (desliga em Configurações)."
-   },
-   {
-    "titulo": "Relatório automático",
-    "texto": "uma vez por semana, sem nome, PC ou arquivos. Um aviso na primeira vez deixa desligar na hora."
-   },
-   {
-    "titulo": "Ícone perto do relógio",
-    "texto": "o painel ficou só com os números; \"abrir o Katharos\" abre a janela."
-   },
-   {
-    "titulo": "Rede para jogos",
-    "texto": "deixa de desligar o limitador de rede do Windows, que medições mostraram aumentar o atraso do driver de rede."
-   },
-   {
-    "titulo": "Xbox em Ryzen X3D de dois CCDs",
-    "texto": "não vem marcado, porque o processador usa o Game Bar para mandar o jogo aos núcleos certos."
-   },
-   {
-    "titulo": "Widgets",
-    "texto": "sem o app Widgets, o item conta como feito (o Windows 11 25H2 não deixa mudar as chaves)."
-   },
-   {
-    "titulo": "Itens novos",
-    "texto": "programa do fabricante gravado no firmware (WPBT), apps de fabricante instalados sozinhos, apps da Loja sem acesso a contatos e e-mail, volume do jogo igual em chamadas e inicialização rápida (só se marcar)."
-   },
-   {
-    "titulo": "Anti-cheat",
-    "texto": "o raio-x diz o que falta para o FACEIT e o Valorant (Windows 11 25H2, Secure Boot, VBS, integridade de memória), só com o que deu para ler."
-   },
-   {
-    "titulo": "Textos honestos",
-    "texto": "agendador multimídia, temporizador e jogos em janela dizem o que fazem de verdade."
-   },
-   {
-    "titulo": "Barra de tarefas enxuta",
-    "texto": "também esconde a lupa da busca."
-   },
-   {
-    "titulo": "PC de escola ou empresa",
-    "texto": "quando o Windows bloqueia a pasta protegida do Katharos, a mensagem diz isso em vez de \"código 13\"."
    }
   ]
  }

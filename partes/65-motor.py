@@ -240,7 +240,7 @@ def responde(id_, resposta):
 
 
 # ───────── o mesmo jogo antes e depois de cada mudança (fase 2c) ─────────
-METRICAS_JOGO = [('fps_1low', '1% low', 'maior', 'FPS'), ('fps_med', 'FPS médio', 'maior', 'FPS'), ('travadas_por_min', 'travadas por minuto', 'menor', '')]
+METRICAS_JOGO = [('fps_1low', '1% low', 'maior', 'FPS'), ('fps_med', 'FPS médio', 'maior', 'FPS'), ('travadas_por_min', 'engasgos por minuto', 'menor', '')]
 
 
 def comparacoes_por_jogo(sessoes, pacotes, minimo=3, dias=30):

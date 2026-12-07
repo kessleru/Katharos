@@ -25,7 +25,7 @@ import queue
 import subprocess
 from datetime import datetime, timedelta
 
-VERSAO = '5.1.0'
+VERSAO = '5.1.1'
 DATA_VERSAO = '7 dez 2026'
 
 # ███████████████████████████████████████████████████████████████████████████
@@ -1105,7 +1105,7 @@ DESCR_CONFIG = {
     'canal': ('canal de atualização do Katharos com janelas', 'estavel (padrão) ou previa (versões de teste antes de todo mundo)'),
     'atualizacoes': ('atualizações do Katharos com janelas', 'avisar (padrão): baixa a versão nova e pergunta antes de reiniciar; automatico: '
                      'troca quando você fechar; nunca: não confere'),
-    'fps': ('FPS nos jogos', 'sim (padrão): mede FPS, 1% low e travadas durante os jogos, pelo PresentMon (precisa liberar uma vez: segundo-plano, opção f); ou nao'),
+    'fps': ('FPS nos jogos', 'sim (padrão): mede FPS, 1% low e engasgos durante os jogos, pelo PresentMon (precisa liberar uma vez: segundo-plano, opção f); ou nao'),
     'avisos': ('avisos do segundo plano', 'sim (padrão): notificação quando algo fica no limite (calor, RAM cheia, CPU freando); ou nao'),
     'animacoes': ('animações da janela', 'ligadas (padrão): movimentos curtos ao trocar de tela e abrir caixas; desligadas: tudo parado. Com '
                   '"Mostrar animações no Windows" desligado, ficam paradas de qualquer jeito'),
@@ -3709,7 +3709,7 @@ def analisa(p, m, d):
         tv = None
     for c in (analisa_travadas(tv) if tv else [])[:2]:
         A.append(Achado(3 if c['grave'] else 2, ['jogos', 'lento', 'tudo'], f'{c["o_que"][0].upper()}{c["o_que"][1:]} ({c["driver"]}) trava o processador',
-                        f'No teste de travadas de {Quando_curto(tv["quando"])}, ele segurou o processador por até {br(c["maior_ms"], 1)} ms '
+                        f'No teste de engasgos de {Quando_curto(tv["quando"])}, ele segurou o processador por até {br(c["maior_ms"], 1)} ms '
                         f'({c["vezes_acima_1ms"]} vezes acima de 1 ms; acima de 1 ms já dá travadinha e estalo no áudio).',
                         c['fazer'][0].upper() + c['fazer'][1:] + '. Depois, rode "travadas" de novo para conferir.', 'travadas'))
 
@@ -3717,7 +3717,7 @@ def analisa(p, m, d):
     pentes = [x for x in lista(pf(p, 'ram.pentes')) if isinstance(x, dict)]
     lentos = [x for x in pentes if (x.get('mhz') or 0) > 0 and (x.get('mhz_max') or 0) >= 2666 and x['mhz'] <= 0.85 * x['mhz_max']]
     if lentos and not pf(p, 'pc.notebook'):
-        A.append(Achado(2 if joga(p) else 1, ['jogos', 'lento', 'tudo'], 'Memória rodando abaixo da velocidade dela',
+        A.append(Achado(2 if joga(p) else 1, ['jogos', 'lento', 'tudo'], 'Memória abaixo da velocidade que ela suporta',
                         f'Os pentes são de {lentos[0]["mhz_max"]} MHz e estão a {lentos[0]["mhz"]} MHz.',
                         'Parece que o perfil XMP (Intel) ou EXPO/DOCP (AMD) está desligado na BIOS. Ligar é uma opção só na tela da BIOS e '
                         'dá ganho real em jogos. O Katharos não mexe na BIOS: procure "XMP" no manual da placa-mãe.'))
@@ -3765,7 +3765,7 @@ def analisa(p, m, d):
     if eh_ssd(p) and pf(p, 'disco.trim') is False:
         A.append(Achado(2, ['lento', 'tudo'], 'TRIM desligado no SSD',
                         'O Windows não está avisando o SSD sobre os blocos livres.',
-                        'Sem TRIM o SSD fica mais lento para gravar com o tempo e se desgasta mais. O pacote de disco liga de novo.', 'disco'))
+                        'Sem TRIM o SSD fica mais lento para gravar com o tempo e se desgasta mais. A área Disco do Otimizar liga de novo.', 'disco'))
     w = d.get('wmi') or {}
     if (w.get('cpu') or 0) > 2 and not ocupado:
         cli = ', '.join(f'{c.get("processo")} ({c.get("consultas")})' for c in lista(w.get('clientes'))[:3])
@@ -3798,7 +3798,7 @@ def analisa(p, m, d):
     for s in lista(d.get('smart')):
         if (s.get('erros') or 0) > 0 or (s.get('desgaste') or 0) > 80:
             A.append(Achado(2, ['tudo'], f'Disco {s.get("disco")} com sinais de desgaste',
-                            f'Erros de leitura: {s.get("erros")}, desgaste: {s.get("desgaste")}%.', 'Backup em dia e acompanhar.'))
+                            f'Erros de leitura: {s.get("erros")}, desgaste: {s.get("desgaste")}%.', 'Mantenha o backup em dia e acompanhe.'))
     if (saude.get('desligamentos') or 0) >= 3:
         azuis = saude.get('telas_azuis') or 0
         # sem tela azul e até uns 6 em 60 dias é quase sempre energia ou o botão segurado, não defeito: vira dica sem peso na nota. O 12 da
@@ -3849,7 +3849,7 @@ def analisa(p, m, d):
                         'Mover os projetos para fora do OneDrive (copie, confira e só depois apague o original).'))
     if (pf(p, 'sistema.uptime_h', 0) or 0) > 24 * 7:
         A.append(Achado(1, ['lento', 'tudo'], 'PC ligado há muitos dias', f'{br(pf(p, "sistema.uptime_h") / 24, 0)} dias sem reiniciar.',
-                        'Reiniciar (não só suspender) limpa vazamentos de memória.'))
+                        'Reiniciar (não só suspender) libera a memória que os programas deixaram presa.'))
     if pf(p, 'sistema.reinicio_pendente'):
         A.append(Achado(1, ['tudo'], 'Atualização esperando reinício', 'O Windows pediu para reiniciar.', 'Reinicie quando puder.'))
     ult = saude.get('ultima_atualizacao')
@@ -3900,17 +3900,17 @@ def analisa(p, m, d):
         A.append(Achado(0, ['jogos', 'tudo'], 'Agendamento de GPU por hardware desligado',
                         'Em placas de vídeo recentes ele reduz um pouco o atraso nos jogos.', 'Vem no modo extremo (jogos), com volta pelo Desfazer.', 'jogos'))
     if pf(p, 'memoria.compressao') is False and ram_t < 16:
-        A.append(Achado(1, ['lento', 'tudo'], 'Compressão de memória desligada', f'Com {gb(ram_t)}, ela ajuda.', 'O pacote de disco liga de novo.', 'disco'))
+        A.append(Achado(1, ['lento', 'tudo'], 'Compressão de memória desligada', f'Com {gb(ram_t)}, ela ajuda.', 'A área Disco do Otimizar liga de novo.', 'disco'))
     if not pf(p, 'so.win11') and pf(p, 'so.build', 0):
         A.append(Achado(1, ['tudo'], 'Windows 10 sem suporte', 'O suporte comum acabou em outubro de 2025.',
                         'Atualize para o 11 se o processador for compatível; senão, o Defender e o navegador atualizados seguram por um tempo.'))
     if pf(p, 'pc.dominio'):
         A.append(Achado(0, ['tudo'], 'PC de empresa (domínio)', 'Políticas da empresa podem desfazer ou bloquear ajustes.',
-                        'Use o modo seguro e combine com o TI antes de remover programas.'))
+                        'Use o modo seguro e combine com a equipe de TI antes de remover programas.'))
     plano = str(pf(p, 'energia.plano', '')).lower()
     if not pf(p, 'pc.notebook') and re.search(r'equilibrado|balanced|economia|power saver', plano):
-        A.append(Achado(1, ['lento', 'jogos', 'tudo'], 'Desktop no plano Equilibrado', 'Plano ativo: ' + plano.split('(')[-1].rstrip(')'),
-                        'Num desktop, o plano de desempenho mantém o clock alto sem custo de bateria.', 'energia'))
+        A.append(Achado(1, ['lento', 'jogos', 'tudo'], 'PC de mesa no plano Equilibrado', 'Plano ativo: ' + plano.split('(')[-1].rstrip(')'),
+                        'Num PC de mesa, o plano de desempenho mantém o processador rápido, e não há bateria para gastar.', 'energia'))
     if pf(p, 'pc.notebook') and re.search(r'alto desempenho|high performance|desempenho m|ultimate', plano):
         A.append(Achado(1, ['calor', 'bateria', 'tudo'], 'Notebook em plano de alto desempenho', 'Plano ativo: ' + plano.split('(')[-1].rstrip(')'),
                         'Esquenta e gasta bateria. O plano "fresco" (mínimo 5%, turbo eficiente) costuma resolver ventoinha alta.', 'energia'))
@@ -3919,7 +3919,7 @@ def analisa(p, m, d):
                         'Modo de Jogo, prioridade dos jogos, Game DVR desligado e mais (cada um explicado).', 'jogos'))
     for nome in lista(p.get('oem_gamer')):
         A.append(Achado(0, ['calor', 'bateria', 'jogos'], f'{nome} instalado',
-                        'Centrais de fabricante costumam forçar alto desempenho e consultar o WMI sem parar.',
+                        'Os programas de controle do fabricante costumam forçar alto desempenho e consultar o Windows sem parar.',
                         'Use o perfil Equilibrado ou Silencioso nele no dia a dia; versões antigas pesam mais (atualize pelo site do fabricante).'))
     if 'privacidade' not in ja_aplicados():
         A.append(Achado(0, ['privacidade', 'tudo'], 'Telemetria, anúncios e IA do Windows',
@@ -6473,7 +6473,7 @@ def itens_ia(ctx):
                 R(ADV, 'ShowCopilotButton', 0),
                 R('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked', '{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}', '', 'String'))),
         Item('copilot-app', 'remover o app Copilot', 'Desinstala o app Copilot (da Loja e, se houver, a versão Win32 pelo desinstalador dele).',
-             'menos espaço e processos', 'perde o app (volta só reinstalando pela Loja)', 0, r'''
+             'mais espaço e menos processos', 'perde o app (volta só reinstalando pela Loja)', 0, r'''
 foreach ($__n in 'Microsoft.Copilot','Microsoft.Windows.Ai.Copilot.Provider') {
   foreach ($x in @(Get-AppxPackage -AllUsers -Name $__n -ErrorAction SilentlyContinue | Where-Object { -not $_.NonRemovable })) { if ($TESTE) { Plano ('remover ' + $__n) } else { try { Remove-AppxPackage -Package $x.PackageFullName -AllUsers -ErrorAction Stop; $script:MUDOU++ } catch { Aviso ($__n + ': ' + $_.Exception.Message) } } }
 }
@@ -6753,13 +6753,13 @@ def itens_servicos(ctx):
              nota='WSL/Hyper-V/Docker: SharedAccess fica' if tem.get('wsl') or tem.get('hyperv') or tem.get('docker') else ''),
         Item('controle-pais', 'controle dos pais', 'WpcMonSvc (Family Safety).', 'um serviço a menos', 'controle dos pais da conta Microsoft para', 2,
              SVC(['WpcMonSvc'])),
-        Item('atualizadores', 'atualizadores em manual', 'Google, Edge, Brave, Firefox, Adobe e Office deixam de ficar rodando o tempo todo. '
+        Item('atualizadores', 'atualizadores só quando precisar', 'Google, Edge, Brave, Firefox, Adobe e Office deixam de ficar rodando o tempo todo. '
              'Eles continuam se atualizando pelas próprias tarefas agendadas.', 'menos serviços parados gastando RAM',
              'atualizações desses programas podem chegar um pouco depois', 2, SVC(ATUALIZADORES_SVC, 'demand', parar=False)),
         Item('fabricante', 'serviços e tarefas de fabricante', 'Assistentes de suporte e telemetria em manual (SupportAssist, TechHub, '
              'Dell Client Management, HP Touchpoint/Insights, Killer Analytics, Intel Energy Server, telemetria NVIDIA) e tarefas que '
              'ficam falhando ou repetindo (Killer Startup Task, NVIDIA, Dell, HP). Dell Update/Command Update ficam.',
-             'menos CPU e WMI parados', 'diagnóstico do fabricante só quando você abrir', 2, FABRICANTE_SVC_PS),
+             'menos programas do fabricante rodando sem uso', 'diagnóstico do fabricante só quando você abrir', 2, FABRICANTE_SVC_PS),
         Item('nahimic', 'Nahimic e efeitos de áudio do fabricante', 'NahimicService e as tarefas dele em manual.', 'menos CPU',
              'os efeitos do Nahimic (surround virtual) param; o som continua normal', 3,
              RR("foreach ($s in @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^Nahimic' })) { Set-Servico $s.Name 'demand' -Parar | Out-Null }",
@@ -7015,7 +7015,7 @@ def itens_visual(ctx):
              'um programa com trabalho não salvo é fechado sem perguntar, e o que não foi salvo se perde', 0,
              RR(R(d, 'AutoEndTasks', '1', 'String'), R(d, 'HungAppTimeout', '2000', 'String'))),
         Item('atalhos-rapidos', 'atalhos quebrados sem busca demorada', 'Quando um atalho aponta para algo que sumiu, o Windows não '
-             'vasculha o disco e a rede atrás dele, e não pergunta na internet com qual programa abrir um arquivo.', 'sem travadas de vários segundos',
+             'vasculha o disco e a rede atrás dele, e não pergunta na internet com qual programa abrir um arquivo.', 'sem travamentos de vários segundos',
              'atalho de arquivo movido não se conserta sozinho', 3,
              RR(*(R('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer', n, 1) for n in
                   ('LinkResolveIgnoreLinkInfo', 'NoResolveSearch', 'NoResolveTrack', 'NoInternetOpenWith')))),
@@ -7063,7 +7063,7 @@ def itens_jogos(ctx):
 }'''
     itens = [
         Item('modo-jogo', 'Modo de Jogo ligado', 'O Windows segura atualizações e tarefas de fundo enquanto um jogo está aberto.',
-             'pequeno: segura atualizações e avisos durante o jogo', 'nenhum', 1,
+             'pequeno: adia atualizações e avisos durante o jogo', 'nenhum', 1,
              RR(R('HKCU:\\Software\\Microsoft\\GameBar', 'AutoGameModeEnabled', 1), R('HKCU:\\Software\\Microsoft\\GameBar', 'AllowAutoGameMode', 1))),
         Item('gamedvr', 'Game DVR e captura em segundo plano', 'Desliga a gravação contínua do Xbox Game Bar (ela grava os últimos '
              'minutos o tempo todo).', 'pequeno em PC forte; mais perceptível em PC fraco', 'Win+Alt+G e gravação pela Game Bar param', 2,
@@ -7081,7 +7081,7 @@ foreach ($__p in ("$__a" -split ';')) { if ($__p -match '^\s*([^=]+?)\s*=\s*(.*)
 $__d['SwapEffectUpgradeEnable'] = '1'; $__d['VRROptimizeEnable'] = '1'
 $__n = ((@($__d.GetEnumerator() | ForEach-Object { $_.Key + '=' + $_.Value })) -join ';') + ';'
 Set-Valor $__k 'DirectXUserGlobalSettings' $__n 'String' 'otimizações de jogos em janela e de VRR' | Out-Null""") if pf(p, 'so.win11') else None,
-        Item('mmcss', 'agendador multimídia: menos CPU reservada ao fundo', 'Baixa a reserva de CPU para tarefas de fundo de 20% para 10% '
+        Item('mmcss', 'agendador multimídia: menos processador reservado ao fundo', 'Baixa a reserva de CPU para tarefas de fundo de 20% para 10% '
              '(SystemResponsiveness) e põe a tarefa "Games" em categoria High. Medições não viram jogo nenhum usar essa tarefa: o que '
              'pode valer é só a reserva menor. "GPU Priority" e "SFIO Priority" não são usados e não são tocados.',
              'pequeno e raramente medido; só em jogo que usa o agendador multimídia', 'tarefas de fundo ficam com menos CPU enquanto joga', 3,
@@ -7194,8 +7194,8 @@ def itens_energia(ctx):
         Item('usb', 'sem suspensão seletiva de USB na tomada', 'O Windows para de desligar portas USB para economizar.',
              'evita mouse, teclado e headset desconectando ou com atraso', 'gasto mínimo de energia', 3 if nb else 2,
              f"Set-Energia 'SCHEME_CURRENT' {usb.split()[0]} {usb.split()[1]} 0 $null 'USB sem suspensao na tomada' | Out-Null; if (-not $TESTE) {{ powercfg /setactive SCHEME_CURRENT | Out-Null }}"),
-        Item('cpu-100', 'clock sempre no máximo na tomada', 'Estado mínimo do processador em 100% na tomada.',
-             'zero atraso para subir o clock', 'mais calor e consumo o tempo todo', 0 if nb else 3,
+        Item('cpu-100', 'processador sempre na velocidade máxima na tomada', 'Estado mínimo do processador em 100% na tomada.',
+             'sem atraso para o processador acelerar', 'mais calor e consumo o tempo todo', 0 if nb else 3,
              "Set-Energia 'SCHEME_CURRENT' 'SUB_PROCESSOR' 'PROCTHROTTLEMIN' 100 $null 'CPU minima 100% na tomada' | Out-Null; if (-not $TESTE) { powercfg /setactive SCHEME_CURRENT | Out-Null }"),
         Item('aspm', 'PCIe sem economia na tomada', 'Placa de vídeo e SSD NVMe ficam sempre em potência total (ASPM desligado).',
              'pequeno; evita atrasos ao acordar dispositivos', 'mais consumo', 0 if nb else 3,
@@ -7279,7 +7279,7 @@ if ($__m.ScanAvgCPULoadFactor -ne 20 -or -not $__m.EnableLowCpuPriority) {
              R(f'{HKLM_POL}\\DeliveryOptimization', 'DODownloadMode', 0)),
         Item('tarefas', 'tarefas de manutenção inúteis', 'WinSAT (nota de desempenho), Autochk Proxy, StartupAppTask, Storage Spaces, '
              'Pastas de Trabalho' + ('' if pf(p, 'tem.historico_arquivos') else ' e Histórico de Arquivos') + '.',
-             'menos leitura de disco ociosa', 'nenhum', 2, TAREFAS(tarefas)),
+             'menos leitura de disco com o PC parado', 'nenhum', 2, TAREFAS(tarefas)),
         Item('lastaccess', 'NTFS sem gravar "último acesso"', 'O Windows para de gravar a data de cada leitura de arquivo.',
              'menos escrita em disco', 'programas de backup que dependem dessa data (raros) se confundem', 2, r'''
 $__q = (fsutil behavior query disablelastaccess | Out-String)
@@ -7317,7 +7317,7 @@ if ($__q -match '(?m)^\s*(?:NTFS\s+)?DisableDeleteNotify\s*=\s*1') { if ($TESTE)
 $__c = Get-CimInstance Win32_ComputerSystem
 if (-not $__c.AutomaticManagedPagefile) { if ($TESTE) { Plano 'memoria virtual automatica' } else { Guarda-Desfazer 'pagefile' '$c = Get-CimInstance Win32_ComputerSystem; Set-CimInstance -InputObject $c -Property @{ AutomaticManagedPagefile = $false }'; Set-CimInstance -InputObject $__c -Property @{ AutomaticManagedPagefile = $true }; $script:MUDOU++ } }''')
         if not pf(p, 'memoria.pagefile_auto', True) else None,
-        Item('compressao', 'compressão de memória ligada', f'Com {gb(ram, 0)}, comprimir a memória evita usar o disco.', 'menos travadas por falta de RAM',
+        Item('compressao', 'compressão de memória ligada', f'Com {gb(ram, 0)}, comprimir a memória evita usar o disco.', 'menos travamentos por falta de RAM',
              'nenhum', 1, "if ($TESTE) { Plano 'ligar compressao de memoria' } else { Guarda-Desfazer 'mmc' 'Disable-MMAgent -MemoryCompression'; Enable-MMAgent -MemoryCompression; $script:MUDOU++ }")
         if pf(p, 'memoria.compressao') is False and ram < 16 else None,
         Item('sem-compressao', 'compressão de memória desligada', f'Com {gb(ram, 0)} de RAM a compressão quase nunca entra em ação: ela só trabalha '
@@ -7718,7 +7718,7 @@ def _py_ping(ctx, it, pr, teste):
         'Troca o DNS de todas as placas de rede ligadas (o desfazer volta o que estava antes). Mede o ping até o roteador '
         'e os DNS públicos e mede a resposta real de cada DNS para você decidir com número. Ajustes de TCP "milagrosos" não estão aqui: não têm ganho medido.')
 def itens_rede(ctx):
-    itens = [Item('ping', 'medir o ping', 'Ping até o roteador e até Cloudflare, Google, Quad9 e AdGuard.', 'decidir com número',
+    itens = [Item('ping', 'medir o ping', 'Ping até o roteador e até Cloudflare, Google, Quad9 e AdGuard.', 'decidir com base em números',
                   'nenhum', 1, py=_py_ping, reverte=False),
              Item('dns-teste', 'medir qual DNS responde mais rápido', 'Consulta 6 sites populares 5 vezes em cada servidor (o seu atual, Cloudflare, Google, Quad9 e AdGuard), '
                   'direto no servidor, sem usar o cache do Windows, e mostra mediana e faixa típica. Só diz que vale trocar se a diferença for de '
@@ -7754,7 +7754,7 @@ def itens_ajustes(ctx):
     dev = any(pf(p, 'tem.' + k) for k in ('wsl', 'docker', 'visualstudio', 'ssh')) or bool(shutil.which('git'))
     return [
         Item('finalizar', '"Finalizar tarefa" no botão direito da barra', 'Fecha um programa travado direto pela barra de tarefas, '
-             'sem abrir o Gerenciador.', 'menos passos para matar travados', 'nenhum', 2,
+             'sem abrir o Gerenciador.', 'fecha programa travado com menos cliques', 'nenhum', 2,
              R(ADV + '\\TaskbarDeveloperSettings', 'TaskbarEndTask', 1)) if win11 else None,
         Item('caminhos', 'caminhos longos (mais de 260 letras)', 'Libera nomes de pasta longos, comuns em projetos de programação (node_modules).',
              'menos erros "caminho muito longo"', 'programas antigos podem não entender esses caminhos', 2 if dev else 0,
@@ -7783,7 +7783,7 @@ def itens_ajustes(ctx):
         Item('adiar-recursos', 'adiar as atualizações grandes do Windows por 90 dias',
              'Define a política "adiar atualizações de recursos" por 90 dias. As correções de segurança continuam chegando todo mês; só a '
              'atualização grande (a que muda o Windows) chega depois, quando já foi testada por mais gente.',
-             'menos surpresas e menos bugs de versão nova', 'recursos novos chegam 90 dias depois; o Windows passa a dizer que "algumas configurações são gerenciadas pela organização"', 0,
+             'menos surpresas e menos defeitos de versão nova', 'recursos novos chegam 90 dias depois; o Windows passa a dizer que "algumas configurações são gerenciadas pela organização"', 0,
              RR(R(WU_POL, 'DeferFeatureUpdates', 1), R(WU_POL, 'DeferFeatureUpdatesPeriodInDays', 90))),
         Item('sem-reinicio-auto', 'não reiniciar sozinho com você logado',
              'Impede o Windows Update de reiniciar o PC por conta própria enquanto há alguém usando (o aviso para reiniciar continua).',
@@ -11566,7 +11566,7 @@ def ferramenta_travadas(ctx, args):
     if d.get('sem_endereco') and d['sem_endereco'] > 0.5 * d['eventos']:
         t.aviso('Este Windows escondeu o endereço de boa parte dos drivers: o resultado está incompleto.')
     if not culpados:
-        t.ok(f'Nenhum driver passou de 1 ms em {br(d["eventos"], 0)} eventos medidos. As travadas, se existirem, não vêm de driver.')
+        t.ok(f'Nenhum driver passou de 1 ms em {br(d["eventos"], 0)} eventos medidos. Os engasgos, se existirem, não vêm de driver.')
         return 0
     for c in culpados:
         t.titulo(f'{c["o_que"]} ({c["driver"]})')
@@ -12463,7 +12463,7 @@ SP_MUTEX = 'Local\\KatharosSegundoPlano'
 SP_EV_SAIR = 'Local\\KatharosSegundoPlanoSair'
 RUN_CHAVE = r'Software\Microsoft\Windows\CurrentVersion\Run'
 TAREFA_ABRE_SP = 'Katharos - abrir segundo plano'
-NOMES_LIMITE = {'gpu': 'placa de vídeo no limite', 'cpu': 'CPU segurando o jogo', 'freio': 'CPU abaixo da velocidade', 'ram': 'RAM cheia',
+NOMES_LIMITE = {'gpu': 'placa de vídeo no limite', 'cpu': 'processador no limite', 'freio': 'CPU abaixo da velocidade', 'ram': 'RAM cheia',
                 'vram': 'memória de vídeo cheia', 'disco': 'disco ocupado', 'calor': 'calor', 'equilibrado': 'nada no limite'}
 
 
@@ -13021,7 +13021,7 @@ def liga_fps(ctx, args):
             salva_config('fps', 'nao')
             escreve_config_sp()
         return 0
-    t.paragrafo('Para medir o FPS de verdade (média, 1% low e travadas) durante os jogos, o Katharos usa o PresentMon, da Intel: ele lê '
+    t.paragrafo('Para medir o FPS de verdade (média, 1% low e engasgos) durante os jogos, o Katharos usa o PresentMon, da Intel: ele lê '
                 'os eventos de quadro que o próprio Windows registra, como o FrameView da NVIDIA e o CapFrameX. Não abre, não lê e não muda '
                 'nada no jogo. O Windows só deixa isso para quem está no grupo "Usuários de log de desempenho". O Katharos põe o seu '
                 'usuário nesse grupo (vale depois de sair e entrar na conta) e tira de volta quando você desligar.', 2, 'sub')
@@ -13229,7 +13229,7 @@ def ferramenta_aovivo(ctx, args):
                   f'  disco {br(a.get("disco"), 0):>4} %   rede ↓ {br((a.get("rede_baixa_mbs") or 0) * 8, 1)} Mb/s ↑ {br((a.get("rede_sobe_mbs") or 0) * 8, 1)} Mb/s',
                   ('  jogo  ' + f'{j.get("nome")} há {br(j.get("min"), 0)} min · limite: {NOMES_LIMITE.get(j.get("principal"), j.get("principal"))}') if j else '  jogo  nenhum aberto']
             if j and j.get('fps') is not None:
-                ls.append(f'  fps   {br(j.get("fps"), 0):>4}     média {br(j.get("fps_med"), 0)} · 1% low {br(j.get("fps_1low"), 0)} · travadas/min {br(j.get("travadas_por_min"), 1)}')
+                ls.append(f'  fps   {br(j.get("fps"), 0):>4}     média {br(j.get("fps_med"), 0)} · 1% low {br(j.get("fps_1low"), 0)} · engasgos/min {br(j.get("travadas_por_min"), 1)}')
             elif j and j.get('fps_estado') == 'sem permissão':
                 ls.append('  fps   não liberado: katharos segundo-plano, opção f')
             for c in (a.get('conclusoes') or [])[:2]:
@@ -14330,7 +14330,7 @@ def r_ligar_fundo(ev):
     sem_nada = True
     return [_sug('ligar-fundo', 'Ligar o acompanhamento em segundo plano para eu pensar com dados de verdade',
                  ('Ainda não há nenhuma medida deste PC: sem medidas eu só chutaria. ' if sem_nada else '') +
-                 'Com o segundo plano, eu vejo o PC segundo a segundo e em cada jogo: o que segura o FPS, calor, RAM cheia, CPU freando.',
+                 'Com o segundo plano, eu vejo o PC segundo a segundo e em cada jogo: o gargalo do FPS, calor, memória cheia e processador perdendo velocidade.',
                  'segundo-plano', 'alta', 'métricas ao vivo no ícone, sessões de jogo e propostas com base nelas',
                  'nenhum: uns 30 a 60 MB de RAM, em prioridade baixa; desliga quando quiser', 4 if sem_nada else 3, 0)]
 
@@ -14383,8 +14383,8 @@ def r_jogos_gargalo(ev):
                         previsao=prev('ram', lim['ram'] / 2)))
     if lim.get('vram', 0) >= REGRAS_MOTOR['central_vram']:
         out.append(_sug('jogo-vram', 'A memória da placa de vídeo enche nos jogos',
-                        base + f'ela ficou acima de 95 % em {br(lim["vram"], 0)} % do tempo. Baixar a qualidade das texturas no jogo tira as travadas.',
-                        '', 'média', 'travadas curtas somem', 'texturas menos nítidas', 3, 0, tipo='info'))
+                        base + f'ela ficou acima de 95 % em {br(lim["vram"], 0)} % do tempo. Baixar a qualidade das texturas no jogo tira os engasgos.',
+                        '', 'média', 'engasgos curtos somem', 'texturas menos nítidas', 3, 0, tipo='info'))
     if lim.get('disco', 0) >= REGRAS_MOTOR['central_disco']:
         out.append(_sug('jogo-disco', 'O disco trava seus jogos',
                         base + f'o disco ficou 100 % ocupado em {br(lim["disco"], 0)} % do tempo. Jogo num HD ou disco quase cheio faz isso.',
@@ -14864,7 +14864,7 @@ def d_fps(ev):
     out = []
     if med_trav >= 1 or (razao is not None and razao < 0.5):
         sem_limite = [s for s in ss if max((s.get('tempo_no_limite') or {}).values() or [0]) < 10]
-        out.append(_achado('fps-travadas', 'fps', 'Travadas nos jogos', f'mediana de {br(med_trav, 1)} travadas por minuto e 1 % low em '
+        out.append(_achado('fps-travadas', 'fps', 'Engasgos nos jogos', f'mediana de {br(med_trav, 1)} engasgos por minuto e 1 % low em '
                            f'{br(100 * (razao or 0), 0)} % do FPS médio, em {len(ss)} sessões', ['travadas'] + (['sem_limite'] if len(sem_limite) * 2 >= len(ss) else []),
                            conf, 'PresentMon (eventos do Windows)', 'jogo', {'travadas_por_min': med_trav, 'razao_1low': razao, 'sessoes_sem_limite': len(sem_limite)}, 3))
     return out
@@ -14941,7 +14941,7 @@ def d_raiox(ev):
     out = []
     dpc = (rx.get('medidas') or {}).get('dpc')
     if isinstance(dpc, (int, float)) and dpc >= 5:
-        out.append(_achado('raiox-dpc', 'limite', 'Drivers segurando o processador', f'o raio-x mediu {br(dpc, 1)} % do tempo da CPU em DPC (o normal é abaixo de 2 %)',
+        out.append(_achado('raiox-dpc', 'limite', 'Drivers ocupando o processador', f'o raio-x mediu {br(dpc, 1)} % do tempo da CPU em DPC (o normal é abaixo de 2 %)',
                            ['dpc_alto'], 'média', 'raio-x', '', {'dpc': dpc}, 3))
     perfil = ev.get('perfil') or {}
     if (perfil.get('memoria') or {}).get('pagefile_discos') and any(d.get('tipo') == 'HDD' for d in perfil['memoria']['pagefile_discos'] if isinstance(d, dict)):
@@ -14953,13 +14953,13 @@ def d_raiox(ev):
 
 @detector
 def d_travadas(ev):
-    """O teste de travadas (últimos 7 dias) nomeia o driver: confirma a causa 'driver' com nome e o que fazer."""
+    """O teste de engasgos (últimos 7 dias) nomeia o driver: confirma a causa 'driver' com nome e o que fazer."""
     tv = ev.get('travadas')
     out = []
     for c in (analisa_travadas(tv) if tv else [])[:1]:
         out.append(_achado('travadas-' + c['driver'].lower(), 'limite', f'{c["o_que"][0].upper()}{c["o_que"][1:]} trava o processador',
-                           f'no teste de travadas, {c["driver"]} segurou o processador por até {br(c["maior_ms"], 1)} ms', ['dpc_alto', 'driver_culpado'],
-                           'alta', 'teste de travadas', '', {'driver': c['driver'], 'fazer': c['fazer']}, 3 if c['grave'] else 2))
+                           f'no teste de engasgos, {c["driver"]} segurou o processador por até {br(c["maior_ms"], 1)} ms', ['dpc_alto', 'driver_culpado'],
+                           'alta', 'teste de engasgos', '', {'driver': c['driver'], 'fazer': c['fazer']}, 3 if c['grave'] else 2))
     return out
 
 
@@ -14996,9 +14996,9 @@ CAUSAS = [
      'descarta': [], 'acao': '', 'faria': 'baixar a qualidade das texturas no jogo', 'previsao': None, 'risco': ''},
     {'id': 'disco', 'problema': 'jogos', 'nome': 'o disco', 'precisa': ['disco_cheio'], 'confirma': {'disco_cheio': 3, 'pagefile_hd': 2, 'disco_erro': 2},
      'descarta': [], 'acao': 'raiox', 'faria': 'conferir no raio-x o tipo de disco, o espaço e quem escreve nele', 'previsao': None, 'risco': 'nenhum: só leitura'},
-    {'id': 'driver', 'problema': 'travadas', 'nome': 'um driver segurando o processador', 'precisa': ['travadas'],
+    {'id': 'driver', 'problema': 'travadas', 'nome': 'um driver ocupando o processador', 'precisa': ['travadas'],
      'confirma': {'travadas': 1, 'sem_limite': 3, 'dpc_alto': 3, 'driver_erro': 1}, 'descarta': ['ram_cheia', 'vram_cheia', 'disco_cheio', 'calor'],
-     'acao': 'travadas', 'faria': 'rodar o teste de travadas (1 minuto) para dizer qual driver é; com o culpado já medido, atualizar o driver dele',
+     'acao': 'travadas', 'faria': 'rodar o teste de engasgos (1 minuto) para dizer qual driver é; com o culpado já medido, atualizar o driver dele',
      'previsao': None, 'risco': 'nenhum: só leitura'},
     {'id': 'repouso-cpu', 'problema': 'pc', 'nome': 'algo ocupando a CPU fora dos jogos', 'precisa': ['cpu_acima'], 'confirma': {'cpu_acima': 3, 'repouso': 1},
      'descarta': [], 'acao': 'raiox', 'faria': 'ver no raio-x quem gasta a CPU', 'previsao': None, 'risco': 'nenhum: só leitura'},
@@ -15010,10 +15010,10 @@ CAUSAS = [
     {'id': 'estabilidade', 'problema': 'pc', 'nome': 'instabilidade do Windows', 'precisa': ['tela_azul'], 'confirma': {'tela_azul': 3, 'driver_erro': 2},
      'descarta': [], 'acao': 'saude', 'faria': 'ver na saúde do Windows o que falhou e quando', 'previsao': None, 'risco': 'nenhum: só leitura'},
 ]
-PROBLEMAS = {'jogos': 'O que segura os seus jogos', 'travadas': 'Por que os jogos travam', 'pc': 'O que pesa no PC'}
-_NOME_SINTOMA = {'calor': 'calor acima do seguro', 'freio': 'CPU freando', 'cpu_limite': 'CPU no limite', 'gpu_limite': 'placa de vídeo no limite',
+PROBLEMAS = {'jogos': 'O gargalo dos seus jogos', 'travadas': 'Por que os jogos travam', 'pc': 'O que pesa no PC'}
+_NOME_SINTOMA = {'calor': 'calor acima do seguro', 'freio': 'processador perdendo velocidade', 'cpu_limite': 'CPU no limite', 'gpu_limite': 'placa de vídeo no limite',
                  'ram_cheia': 'RAM cheia', 'vram_cheia': 'memória de vídeo cheia', 'disco_cheio': 'disco ocupado', 'bateria': 'na bateria',
-                 'travadas': 'travadas', 'sem_limite': 'travadas sem nenhum limite', 'dpc_alto': 'DPC alto', 'driver_erro': 'erro de driver',
+                 'travadas': 'engasgos', 'sem_limite': 'engasgos sem nenhum limite', 'dpc_alto': 'DPC alto', 'driver_erro': 'erro de driver',
                  'pagefile_hd': 'paginação num HD', 'tela_azul': 'tela azul', 'cpu_acima': 'CPU acima do normal', 'ram_acima': 'RAM acima do normal',
                  'boot_lento': 'boot mais lento', 'inicializacao_cresceu': 'mais programas na inicialização', 'inicio_muitos': 'muitos programas abrindo com o Windows', 'ram_subindo': 'RAM subindo',
                  'calor_repouso': 'temperatura subindo', 'driver_culpado': 'driver medido no teste', 'disco_erro': 'erro de disco', 'repouso': 'fora dos jogos'}
@@ -15783,7 +15783,7 @@ def responde(id_, resposta):
 
 
 # ───────── o mesmo jogo antes e depois de cada mudança (fase 2c) ─────────
-METRICAS_JOGO = [('fps_1low', '1% low', 'maior', 'FPS'), ('fps_med', 'FPS médio', 'maior', 'FPS'), ('travadas_por_min', 'travadas por minuto', 'menor', '')]
+METRICAS_JOGO = [('fps_1low', '1% low', 'maior', 'FPS'), ('fps_med', 'FPS médio', 'maior', 'FPS'), ('travadas_por_min', 'engasgos por minuto', 'menor', '')]
 
 
 def comparacoes_por_jogo(sessoes, pacotes, minimo=3, dias=30):
@@ -17086,7 +17086,7 @@ SECOES_ENVIO = [
     ('eficiencia', 'O que cada otimização rendeu', 'o que cada item mudou medido antes e depois, as medidas de antes e depois de cada '
                                                    'rodada, e as suas respostas de "ajudou" e "não ajudou"'),
     ('saude', 'Saúde do PC', 'nota e achados do raio-x, drivers que travam o PC e o quanto o próprio Katharos pesa'),
-    ('jogos', 'Jogos', 'sessões de jogo com FPS médio, 1% mais lento e o que limitou (só o nome do jogo)'),
+    ('jogos', 'Jogos', 'sessões de jogo com FPS médio, 1% low e o gargalo (só o nome do jogo)'),
 ]
 _CHAVES_FORA = re.compile(r'serial|uuid|guid|\bsid\b|mac|ssid|wifi|wi-fi|\bip\b|endere[cç]o|usuario|usuário|user|dono|email|e-mail|'
                           r'caminho|pasta|arquivo|path|nome_pc|computer|hostname|porta', re.I)
@@ -17654,7 +17654,7 @@ def classe_programa(n):
 
 
 def pressao_ram(linhas, total_gb=None):
-    """A RAM está cheia de verdade? Olha a última meia hora: memória prometida (commit) e comprimida. "Alto" sozinho não é alarme: o
+    """A RAM está cheia de verdade? Olha a última meia hora: memória reservada (commit) e comprimida. "Alto" sozinho não é alarme: o
     Windows usa RAM livre de cache de propósito."""
     ult = linhas[-30:]
     commits = sorted(c for _, _, c, _ in ult if isinstance(c, (int, float)))
@@ -18191,6 +18191,33 @@ def abre_por_clique(cru):
 # ─────────────── novidades de cada versão (gerado do CHANGELOG.md por scripts/novidades.py: não edite) ───────────────
 NOVIDADES = [
  {
+  "versao": "5.1.1",
+  "data": "7 de dezembro de 2026",
+  "resumo": "Revisão dos textos: palavras simples, sem tradução ao pé da letra e com o mesmo jeito de falar em todas as telas.",
+  "itens": [
+   {
+    "titulo": "Termos de jogo como se fala",
+    "texto": "\"1% low\" no lugar de \"1% mais lento\", \"engasgos\" no lugar de \"travadas\", \"gargalo\" no lugar de \"o que segura\", e FPS sem \"quadros por segundo\"."
+   },
+   {
+    "titulo": "O Katharos fala sempre do mesmo jeito",
+    "texto": "telas que diziam \"o que eu faria\" e \"ainda não sei\" agora seguem o resto (\"o que o Katharos sugere\", \"ainda não dá para saber\")."
+   },
+   {
+    "titulo": "Menos jargão",
+    "texto": "\"memória prometida\" virou \"memória reservada\", \"clock\" virou \"velocidade do processador\", \"arquivo de paginação\" virou \"memória virtual\", \"já está assim\" virou \"já está feito\"."
+   },
+   {
+    "titulo": "Itens e raio-x",
+    "texto": "frases trocadas ou confusas foram corrigidas (ex.: \"remover o app Copilot\" dizia \"menos espaço\" quando libera espaço)."
+   },
+   {
+    "titulo": "Detalhes escondidos",
+    "texto": "nas Configurações, cada opção mostra uma frase curta; o resto fica em \"detalhes\"."
+   }
+  ]
+ },
+ {
   "versao": "5.1.0",
   "data": "7 de dezembro de 2026",
   "resumo": "Mais leve para ler o PC, manutenção sozinha nas Configurações e textos mais simples.",
@@ -18422,85 +18449,6 @@ NOVIDADES = [
    {
     "titulo": "Relatório",
     "texto": "traz um autodiagnóstico (tarefas quebradas, histórico parado, segundo plano sem ler, FPS sem permissão) e a lista de periféricos, e não manda mais linhas que não são erro."
-   }
-  ]
- },
- {
-  "versao": "4.4.0",
-  "data": "13 de novembro de 2026",
-  "resumo": "Corrige o que o teste da 4.3.1 e os relatórios mostraram, e traz o que a pesquisa de otimizadores apontou.",
-  "itens": [
-   {
-    "titulo": "Inicialização certa",
-    "texto": "o Katharos contava como ligado o que estava desativado no Gerenciador de Tarefas. Agora a contagem, o achado do raio-x e a lista batem com o Gerenciador."
-   },
-   {
-    "titulo": "Conferência sem erro",
-    "texto": "dois pedaços da conferência ao mesmo tempo podiam usar o mesmo arquivo e dar \"Token '}' inesperado\". Corrigido."
-   },
-   {
-    "titulo": "Tarefas do Katharos",
-    "texto": "com o Python da Microsoft Store, elas não aparecem mais como suspeitas."
-   },
-   {
-    "titulo": "Memória",
-    "texto": "ferramentas do Windows (verificação de disco, Windows Update, antivírus) não têm mais \"Fechar\" nem \"Desinstalar\"."
-   },
-   {
-    "titulo": "Otimizar",
-    "texto": "cada item mostra o que ganha e o que perde. O botão conta só o que vai mudar. Trocar de modo mostra que está trocando."
-   },
-   {
-    "titulo": "Sessões de jogo",
-    "texto": "\"detalhes\" mostra processador, placa de vídeo, RAM, temperatura, FPS e quanto tempo cada parte ficou no limite."
-   },
-   {
-    "titulo": "O Katharos neste PC",
-    "texto": "no Ao vivo, quanto a janela, o motor e o segundo plano gastam de processador e RAM, com gráfico."
-   },
-   {
-    "titulo": "Abre com o Windows",
-    "texto": "ao ligar o PC, confere se há versão nova e abre a janela, como o Discord (desliga em Configurações)."
-   },
-   {
-    "titulo": "Relatório automático",
-    "texto": "uma vez por semana, sem nome, PC ou arquivos. Um aviso na primeira vez deixa desligar na hora."
-   },
-   {
-    "titulo": "Ícone perto do relógio",
-    "texto": "o painel ficou só com os números; \"abrir o Katharos\" abre a janela."
-   },
-   {
-    "titulo": "Rede para jogos",
-    "texto": "deixa de desligar o limitador de rede do Windows, que medições mostraram aumentar o atraso do driver de rede."
-   },
-   {
-    "titulo": "Xbox em Ryzen X3D de dois CCDs",
-    "texto": "não vem marcado, porque o processador usa o Game Bar para mandar o jogo aos núcleos certos."
-   },
-   {
-    "titulo": "Widgets",
-    "texto": "sem o app Widgets, o item conta como feito (o Windows 11 25H2 não deixa mudar as chaves)."
-   },
-   {
-    "titulo": "Itens novos",
-    "texto": "programa do fabricante gravado no firmware (WPBT), apps de fabricante instalados sozinhos, apps da Loja sem acesso a contatos e e-mail, volume do jogo igual em chamadas e inicialização rápida (só se marcar)."
-   },
-   {
-    "titulo": "Anti-cheat",
-    "texto": "o raio-x diz o que falta para o FACEIT e o Valorant (Windows 11 25H2, Secure Boot, VBS, integridade de memória), só com o que deu para ler."
-   },
-   {
-    "titulo": "Textos honestos",
-    "texto": "agendador multimídia, temporizador e jogos em janela dizem o que fazem de verdade."
-   },
-   {
-    "titulo": "Barra de tarefas enxuta",
-    "texto": "também esconde a lupa da busca."
-   },
-   {
-    "titulo": "PC de escola ou empresa",
-    "texto": "quando o Windows bloqueia a pasta protegida do Katharos, a mensagem diz isso em vez de \"código 13\"."
    }
   ]
  }

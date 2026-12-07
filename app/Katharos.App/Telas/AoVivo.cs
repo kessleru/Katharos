@@ -48,7 +48,7 @@ public class AoVivo : Tela
             new("Temperatura", a => a.D("temp_cpu") ?? a.D("temp_gpu"), "°C", 0, a => a.D("temp_cpu") == null && a.D("temp_gpu") == null
                 ? ("sem leitura", Tema.Apagado)
                 : ($"CPU {Num(a.D("temp_cpu"))} · vídeo {Num(a.D("temp_gpu"))}", (a.D("temp_cpu") ?? 0) >= 90 || (a.D("temp_gpu") ?? 0) >= 85 ? Tema.Vermelho : Tema.Verde), 100, 90, "temp_cpu"),
-            new("Memória da placa", a => a.D("vram_gb"), "GB", 1, a => a.D("vram_total_gb") is double t ? ($"de {Num(t)} GB" + (a.D("vram_gb") / t >= .95 ? " · cheia" : ""), a.D("vram_gb") / t >= .95 ? Tema.Ambar : Tema.Verde) : ("", Tema.Apagado), 16, double.NaN),
+            new("Memória de vídeo", a => a.D("vram_gb"), "GB", 1, a => a.D("vram_total_gb") is double t ? ($"de {Num(t)} GB" + (a.D("vram_gb") / t >= .95 ? " · cheia" : ""), a.D("vram_gb") / t >= .95 ? Tema.Ambar : Tema.Verde) : ("", Tema.Apagado), 16, double.NaN),
             new("Disco", a => a.D("disco"), "%", 0, a => ($"lendo {Num(a.D("disco_le_mbs"), 1)} MB/s", a.D("disco") >= 95 ? Tema.Ambar : Tema.Verde), 100, 95, "disco"),
         };
         // o arquivo é lido fora da linha da tela (num disco lento ou com o antivírus olhando, a leitura não trava a janela), uma por vez
@@ -120,7 +120,7 @@ public class AoVivo : Tela
             c.G!.Valores = c.Hist.ToArray();
             if (c.M != null)
             {
-                if (c.Rotulo == "Memória da placa" && a.D("vram_total_gb") is double tv && tv > 0) { c.M.Maximo = tv; c.M.Limite = tv * 0.95; }   // o teto é o da placa
+                if (c.Rotulo == "Memória de vídeo" && a.D("vram_total_gb") is double tv && tv > 0) { c.M.Maximo = tv; c.M.Limite = tv * 0.95; }   // o teto é o da placa
                 c.M.IsVisible = v.HasValue; c.M.Valor = v ?? 0;
             }
         }
@@ -130,12 +130,12 @@ public class AoVivo : Tela
         {   // os controles do jogo são os mesmos a cada segundo: só os textos mudam (refazer tudo a cada leitura pesava e piscava)
             jogoTopo!.Text = $"Jogando agora · há {Num(j.D("min"))} min";
             jogoNome!.Text = j.S("nome");
-            jogoLimite!.Text = j.S("principal") switch { "gpu" => "O limite é a placa de vídeo: ela está no máximo e a CPU sobra.", "cpu" => "O limite é a CPU: a placa de vídeo espera por ela.", "calor" => "O PC está esquentando e freando.", _ => "Nada está no limite agora." };
+            jogoLimite!.Text = j.S("principal") switch { "gpu" => "O limite é a placa de vídeo: ela está no máximo e o processador tem folga.", "cpu" => "O limite é o processador: a placa de vídeo fica esperando por ele.", "calor" => "O PC está quente e baixou a velocidade para esfriar.", _ => "Nada está no limite agora." };
             var vals = new[] { j.D("fps_med") ?? j.D("fps"), j.D("fps_1low"), j.D("travadas_por_min") };
             for (int k = 0; k < jogoValores.Length; k++) jogoValores[k].Text = vals[k].HasValue ? Num(vals[k]) : "-";
             string est = j.S("fps_estado");
             jogoFps!.IsVisible = est != "" && est != "medindo" && !j.D("fps_med").HasValue;
-            jogoFps.Text = est == "sem permissão" ? "FPS: falta liberar a medida (Configurações, linha FPS nos jogos, botão Liberar)" : "FPS: " + est;
+            jogoFps.Text = est == "sem permissão" ? "FPS: falta liberar a medição (Configurações > Medir FPS nos jogos > Liberar)" : "FPS: " + est;
         }
         bool emJogo = a["jogo"] != null;
         if (faixaEmJogo != emJogo) { faixaEmJogo = emJogo; foreach (var c in cels) Faixa(c, emJogo); }
@@ -170,7 +170,7 @@ public class AoVivo : Tela
         gj.Children.Add(new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center, Children = { jogoTopo, jogoNome, jogoLimite } });
         int col = 1;
         var valores = new List<TextBlock>();
-        foreach (var (rot, un) in new[] { ("FPS médio", ""), ("1% mais lento", ""), ("travadas", "por min") })
+        foreach (var (rot, un) in new[] { ("FPS médio", ""), ("1% low", ""), ("engasgos", "por min") })
         {
             var v = T("-", "numero"); valores.Add(v);
             var n = new StackPanel { Orientation = Orientation.Horizontal, Children = { v } };
@@ -224,7 +224,7 @@ public class AoVivo : Tela
         var verTudo = Botao("Ver tudo", false, () => g.VerTudo()).Com(b => b.IsVisible = false);
         g.ZoomMudou += () => verTudo.IsVisible = g.ComZoom;
         j.MostraCaixa(Janela.Caixa(c.Rotulo + " agora", new StackPanel { Spacing = 10, Children = { verTudo, g,
-            T("Roda: zoom · arrastar: trecho · Esc fecha", "rotulo", tamanho: 12.5) } },
+            T("Rodinha do mouse: zoom · arrastar: escolher um trecho · Esc: fechar", "rotulo", tamanho: 12.5) } },
             Botao("Fechar", true, j.FechaCaixa).Com(b => b.HorizontalAlignment = HorizontalAlignment.Right)), true);
     }
 

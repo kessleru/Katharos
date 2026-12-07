@@ -146,7 +146,7 @@ public class Raiox : Tela
         {
             var m = new StackPanel { Children = { Subtitulo("O que o acompanhamento viu com o tempo", ma.Count > 0 ? "Medido nos jogos e no dia a dia, não só agora." : null, "aovivo") } };
             if (ma.Count == 0)
-                m.Children.Add(Linha("Ainda não sei", "Com o acompanhamento ligado e algumas sessões de jogo, aqui aparece o que segura este PC com o tempo (calor, CPU freando, RAM cheia, travadas).",
+                m.Children.Add(Linha("Ainda não dá para saber", "Com o acompanhamento ligado e algumas sessões de jogo, aqui aparece o que limita este PC com o tempo: calor, processador perdendo velocidade, memória cheia ou engasgos.",
                                      null, Botao("Ligar o acompanhamento", false, () => Abre("aovivo"))));
             foreach (var x in ma)
             {

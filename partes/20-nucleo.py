@@ -55,7 +55,7 @@ DESCR_CONFIG = {
     'canal': ('canal de atualização do Katharos com janelas', 'estavel (padrão) ou previa (versões de teste antes de todo mundo)'),
     'atualizacoes': ('atualizações do Katharos com janelas', 'avisar (padrão): baixa a versão nova e pergunta antes de reiniciar; automatico: '
                      'troca quando você fechar; nunca: não confere'),
-    'fps': ('FPS nos jogos', 'sim (padrão): mede FPS, 1% low e travadas durante os jogos, pelo PresentMon (precisa liberar uma vez: segundo-plano, opção f); ou nao'),
+    'fps': ('FPS nos jogos', 'sim (padrão): mede FPS, 1% low e engasgos durante os jogos, pelo PresentMon (precisa liberar uma vez: segundo-plano, opção f); ou nao'),
     'avisos': ('avisos do segundo plano', 'sim (padrão): notificação quando algo fica no limite (calor, RAM cheia, CPU freando); ou nao'),
     'animacoes': ('animações da janela', 'ligadas (padrão): movimentos curtos ao trocar de tela e abrir caixas; desligadas: tudo parado. Com '
                   '"Mostrar animações no Windows" desligado, ficam paradas de qualquer jeito'),

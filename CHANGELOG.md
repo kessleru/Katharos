@@ -18,6 +18,16 @@ Quando uma versão existe:
 - O botão de download do site baixa exatamente a última tag.
 - Cada versão lista só o que mudou para o usuário, em ordem de importância.
 
+## 5.1.1 · 7 de dezembro de 2026
+
+Revisão dos textos: palavras simples, sem tradução ao pé da letra e com o mesmo jeito de falar em todas as telas.
+
+- **Termos de jogo como se fala**: "1% low" no lugar de "1% mais lento", "engasgos" no lugar de "travadas", "gargalo" no lugar de "o que segura", e FPS sem "quadros por segundo".
+- **O Katharos fala sempre do mesmo jeito**: telas que diziam "o que eu faria" e "ainda não sei" agora seguem o resto ("o que o Katharos sugere", "ainda não dá para saber").
+- **Menos jargão**: "memória prometida" virou "memória reservada", "clock" virou "velocidade do processador", "arquivo de paginação" virou "memória virtual", "já está assim" virou "já está feito".
+- **Itens e raio-x**: frases trocadas ou confusas foram corrigidas (ex.: "remover o app Copilot" dizia "menos espaço" quando libera espaço).
+- **Detalhes escondidos**: nas Configurações, cada opção mostra uma frase curta; o resto fica em "detalhes".
+
 ## 5.1.0 · 7 de dezembro de 2026
 
 Mais leve para ler o PC, manutenção sozinha nas Configurações e textos mais simples.

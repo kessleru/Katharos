@@ -61,7 +61,7 @@ def d_fps(ev):
     out = []
     if med_trav >= 1 or (razao is not None and razao < 0.5):
         sem_limite = [s for s in ss if max((s.get('tempo_no_limite') or {}).values() or [0]) < 10]
-        out.append(_achado('fps-travadas', 'fps', 'Travadas nos jogos', f'mediana de {br(med_trav, 1)} travadas por minuto e 1 % low em '
+        out.append(_achado('fps-travadas', 'fps', 'Engasgos nos jogos', f'mediana de {br(med_trav, 1)} engasgos por minuto e 1 % low em '
                            f'{br(100 * (razao or 0), 0)} % do FPS médio, em {len(ss)} sessões', ['travadas'] + (['sem_limite'] if len(sem_limite) * 2 >= len(ss) else []),
                            conf, 'PresentMon (eventos do Windows)', 'jogo', {'travadas_por_min': med_trav, 'razao_1low': razao, 'sessoes_sem_limite': len(sem_limite)}, 3))
     return out
@@ -138,7 +138,7 @@ def d_raiox(ev):
     out = []
     dpc = (rx.get('medidas') or {}).get('dpc')
     if isinstance(dpc, (int, float)) and dpc >= 5:
-        out.append(_achado('raiox-dpc', 'limite', 'Drivers segurando o processador', f'o raio-x mediu {br(dpc, 1)} % do tempo da CPU em DPC (o normal é abaixo de 2 %)',
+        out.append(_achado('raiox-dpc', 'limite', 'Drivers ocupando o processador', f'o raio-x mediu {br(dpc, 1)} % do tempo da CPU em DPC (o normal é abaixo de 2 %)',
                            ['dpc_alto'], 'média', 'raio-x', '', {'dpc': dpc}, 3))
     perfil = ev.get('perfil') or {}
     if (perfil.get('memoria') or {}).get('pagefile_discos') and any(d.get('tipo') == 'HDD' for d in perfil['memoria']['pagefile_discos'] if isinstance(d, dict)):
@@ -150,13 +150,13 @@ def d_raiox(ev):
 
 @detector
 def d_travadas(ev):
-    """O teste de travadas (últimos 7 dias) nomeia o driver: confirma a causa 'driver' com nome e o que fazer."""
+    """O teste de engasgos (últimos 7 dias) nomeia o driver: confirma a causa 'driver' com nome e o que fazer."""
     tv = ev.get('travadas')
     out = []
     for c in (analisa_travadas(tv) if tv else [])[:1]:
         out.append(_achado('travadas-' + c['driver'].lower(), 'limite', f'{c["o_que"][0].upper()}{c["o_que"][1:]} trava o processador',
-                           f'no teste de travadas, {c["driver"]} segurou o processador por até {br(c["maior_ms"], 1)} ms', ['dpc_alto', 'driver_culpado'],
-                           'alta', 'teste de travadas', '', {'driver': c['driver'], 'fazer': c['fazer']}, 3 if c['grave'] else 2))
+                           f'no teste de engasgos, {c["driver"]} segurou o processador por até {br(c["maior_ms"], 1)} ms', ['dpc_alto', 'driver_culpado'],
+                           'alta', 'teste de engasgos', '', {'driver': c['driver'], 'fazer': c['fazer']}, 3 if c['grave'] else 2))
     return out
 
 
@@ -193,9 +193,9 @@ CAUSAS = [
      'descarta': [], 'acao': '', 'faria': 'baixar a qualidade das texturas no jogo', 'previsao': None, 'risco': ''},
     {'id': 'disco', 'problema': 'jogos', 'nome': 'o disco', 'precisa': ['disco_cheio'], 'confirma': {'disco_cheio': 3, 'pagefile_hd': 2, 'disco_erro': 2},
      'descarta': [], 'acao': 'raiox', 'faria': 'conferir no raio-x o tipo de disco, o espaço e quem escreve nele', 'previsao': None, 'risco': 'nenhum: só leitura'},
-    {'id': 'driver', 'problema': 'travadas', 'nome': 'um driver segurando o processador', 'precisa': ['travadas'],
+    {'id': 'driver', 'problema': 'travadas', 'nome': 'um driver ocupando o processador', 'precisa': ['travadas'],
      'confirma': {'travadas': 1, 'sem_limite': 3, 'dpc_alto': 3, 'driver_erro': 1}, 'descarta': ['ram_cheia', 'vram_cheia', 'disco_cheio', 'calor'],
-     'acao': 'travadas', 'faria': 'rodar o teste de travadas (1 minuto) para dizer qual driver é; com o culpado já medido, atualizar o driver dele',
+     'acao': 'travadas', 'faria': 'rodar o teste de engasgos (1 minuto) para dizer qual driver é; com o culpado já medido, atualizar o driver dele',
      'previsao': None, 'risco': 'nenhum: só leitura'},
     {'id': 'repouso-cpu', 'problema': 'pc', 'nome': 'algo ocupando a CPU fora dos jogos', 'precisa': ['cpu_acima'], 'confirma': {'cpu_acima': 3, 'repouso': 1},
      'descarta': [], 'acao': 'raiox', 'faria': 'ver no raio-x quem gasta a CPU', 'previsao': None, 'risco': 'nenhum: só leitura'},
@@ -207,10 +207,10 @@ CAUSAS = [
     {'id': 'estabilidade', 'problema': 'pc', 'nome': 'instabilidade do Windows', 'precisa': ['tela_azul'], 'confirma': {'tela_azul': 3, 'driver_erro': 2},
      'descarta': [], 'acao': 'saude', 'faria': 'ver na saúde do Windows o que falhou e quando', 'previsao': None, 'risco': 'nenhum: só leitura'},
 ]
-PROBLEMAS = {'jogos': 'O que segura os seus jogos', 'travadas': 'Por que os jogos travam', 'pc': 'O que pesa no PC'}
-_NOME_SINTOMA = {'calor': 'calor acima do seguro', 'freio': 'CPU freando', 'cpu_limite': 'CPU no limite', 'gpu_limite': 'placa de vídeo no limite',
+PROBLEMAS = {'jogos': 'O gargalo dos seus jogos', 'travadas': 'Por que os jogos travam', 'pc': 'O que pesa no PC'}
+_NOME_SINTOMA = {'calor': 'calor acima do seguro', 'freio': 'processador perdendo velocidade', 'cpu_limite': 'CPU no limite', 'gpu_limite': 'placa de vídeo no limite',
                  'ram_cheia': 'RAM cheia', 'vram_cheia': 'memória de vídeo cheia', 'disco_cheio': 'disco ocupado', 'bateria': 'na bateria',
-                 'travadas': 'travadas', 'sem_limite': 'travadas sem nenhum limite', 'dpc_alto': 'DPC alto', 'driver_erro': 'erro de driver',
+                 'travadas': 'engasgos', 'sem_limite': 'engasgos sem nenhum limite', 'dpc_alto': 'DPC alto', 'driver_erro': 'erro de driver',
                  'pagefile_hd': 'paginação num HD', 'tela_azul': 'tela azul', 'cpu_acima': 'CPU acima do normal', 'ram_acima': 'RAM acima do normal',
                  'boot_lento': 'boot mais lento', 'inicializacao_cresceu': 'mais programas na inicialização', 'inicio_muitos': 'muitos programas abrindo com o Windows', 'ram_subindo': 'RAM subindo',
                  'calor_repouso': 'temperatura subindo', 'driver_culpado': 'driver medido no teste', 'disco_erro': 'erro de disco', 'repouso': 'fora dos jogos'}

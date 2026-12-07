@@ -178,7 +178,7 @@ public sealed class MotorComum : Conversa
 
     public static async Task<MotorComum> Abre(CancellationToken ct = default)
     {
-        var onde = OndeEsta.Acha() ?? throw new ErroDoMotor("sem_motor", "Não achei o Python e o katharos.py. Reinstale o Katharos.");
+        var onde = OndeEsta.Acha() ?? throw new ErroDoMotor("sem_motor", "O Katharos não achou os arquivos do motor. Reinstale o Katharos.");
         var m = new MotorComum();
         var psi = new ProcessStartInfo(onde.python) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8 };
         psi.ArgumentList.Add("-X"); psi.ArgumentList.Add("utf8");
@@ -216,7 +216,7 @@ public sealed class MotorElevado : Conversa
     public static async Task<MotorElevado> Abre(CancellationToken ct = default)
     {
         if (!OperatingSystem.IsWindows()) throw new ErroDoMotor("so_windows", "mudar o PC só funciona no Windows");
-        var onde = OndeEsta.Acha() ?? throw new ErroDoMotor("sem_motor", "Não achei o Python e o katharos.py. Reinstale o Katharos.");
+        var onde = OndeEsta.Acha() ?? throw new ErroDoMotor("sem_motor", "O Katharos não achou os arquivos do motor. Reinstale o Katharos.");
         string nome = "katharos-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
         string senha = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
         string sid = WindowsIdentity.GetCurrent().User!.Value;

@@ -124,7 +124,7 @@ public class Abertura : Window
             Movimento.Ligado = cfg?["animacoes"].S("valor", "ligadas") != "desligadas";
             string modo = cfg?["modo"].S("valor", "equilibrado") ?? "equilibrado";
 
-            Etapa(2, "Lendo o que já sei deste PC");
+            Etapa(2, "Lendo o que o Katharos já sabe deste PC");
             // o guardado do disco vai para a memória (cada tela abre na hora); o Início vem fresco do motor (é rápido: nada roda)
             foreach (var (m, p) in new (string, object?)[] { ("raiox_guardado", null), ("aplicado", null), ("historico", new { dias = 60 }), ("sugestoes", null), ("itens", new { modo, conferir = false }) })
                 Servico.Guardado(m, p);

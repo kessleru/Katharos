@@ -1730,9 +1730,9 @@ class TestRaioxInteligente(unittest.TestCase):
     def test_xmp_desligado_so_quando_a_diferenca_e_clara(self):
         lento = {'ram': {'pentes': [{'gb': 8, 'mhz': 2133, 'mhz_max': 3200}, {'gb': 8, 'mhz': 2133, 'mhz_max': 3200}]}}
         certo = {'ram': {'pentes': [{'gb': 8, 'mhz': 3200, 'mhz_max': 3200}]}}
-        self.assertIn('Memória rodando abaixo da velocidade dela', self.titulos(lento))
-        self.assertNotIn('Memória rodando abaixo da velocidade dela', self.titulos(certo))
-        self.assertNotIn('Memória rodando abaixo da velocidade dela', self.titulos({'ram': {'pentes': [{'gb': 8, 'mhz': 0, 'mhz_max': 0}]}}))
+        self.assertIn('Memória abaixo da velocidade que ela suporta', self.titulos(lento))
+        self.assertNotIn('Memória abaixo da velocidade que ela suporta', self.titulos(certo))
+        self.assertNotIn('Memória abaixo da velocidade que ela suporta', self.titulos({'ram': {'pentes': [{'gb': 8, 'mhz': 0, 'mhz_max': 0}]}}))
 
     def test_monitor_abaixo_da_taxa_que_aceita(self):
         self.assertIn('Monitor de 144 Hz rodando a 60 Hz', self.titulos({'tela': {'hz': 60, 'hz_max': 144, 'largura': 2560, 'altura': 1440}}))
